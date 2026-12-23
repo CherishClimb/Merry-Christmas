@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Bi } from '../data/types';
-import { GAME } from '../data/games';
 import { SOUNDS } from '../data/sounds';
 import { Avatar } from '../art/Avatars';
 import { Picture } from '../art/Pictures';
@@ -9,7 +8,7 @@ import { audio } from '../audio/engine';
 import { Btn, Gem, Ico, IconBtn, Star, T } from '../ui/kit';
 import { Badge, Families, Pair, Ranking } from './Boards';
 import { TITLES } from './content';
-import { FAMILY_BONUS, TEAMS, captainOf, doubled, label, list, people, voters, type Game, type Question } from './logic';
+import { FAMILY_BONUS, NAMES, TEAMS, captainOf, doubled, label, list, people, voters, type Game, type Question } from './logic';
 import type { Room } from './net';
 import { TEAM } from './Village';
 
@@ -84,12 +83,12 @@ function Votes({ room, g, now, shared }: { room: Room; g: Game; now: number; sha
 }
 
 function Reveal({ room, g, now, shared }: { room: Room; g: Game; now: number; shared: boolean }) {
-  const q = g.q!, r = g.res ?? {}, mine = r.pts?.[room.me] ?? 0, extra = r.cre?.[room.me] ?? 0, wait = q.game === 'likely' ? 7200 : 3000, late = now > g.starts + wait, us = list(room.units), picks = r.picks ?? {};
+  const q = g.q!, r = g.res ?? {}, mine = r.pts?.[room.me] ?? 0, extra = r.cre?.[room.me] ?? 0, wait = q.game === 'likely' ? 7200 : q.opts ? 4500 : 3000, late = now > g.starts + wait, us = list(room.units), picks = r.picks ?? {};
   useEffect(() => { if (q.game === 'likely') return; if (shared) audio.fx('reveal'); const id = setTimeout(() => audio.fx(mine ? 'chime' : 'deselect'), 700); return () => clearTimeout(id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (late && shared) audio.fx('sparkle'); }, [late, shared]);
   const verdict: Bi = mine + extra ? [`+${mine + extra} 分！`, `+${mine + extra} points!`] : picks[room.me] === undefined && q.game !== 'likely' ? ['这题没有回答', 'No answer this time'] : ['下一题加油！', 'Next one is yours!'];
-  return <div className={`ask online revealing ${q.game}`}>
-    {q.opts && <>{q.game === 'sound' ? <h2 className="fest ask-title"><T v={q.opts.find(o => o.k === r.answer)?.t ?? ['答案', 'Answer']} /><Bell q={q} auto={false} small /></h2> : <section className="paper question small"><h2><T v={q.text!} /></h2>{q.fx && <Clue q={{ ...q, fx: q.fx === 'sum' ? 'sum' : undefined }} />}</section>}<Options q={q} value={picks[room.me] ?? null} locked right={r.answer} picks={picks} room={room} /></>}
+  return <div className={`ask online revealing ${q.game} ${late ? 'late' : ''}`}>
+    {q.opts && <>{q.game === 'sound' ? <h2 className="fest ask-title"><T v={q.opts.find(o => o.k === r.answer)?.t ?? ['答案', 'Answer']} /><Bell q={q} auto={false} small /></h2> : <section className="paper question small"><h2><T v={q.text!} /></h2>{(q.fx === 'mem' || q.fx === 'sum') && <Clue q={{ ...q, fx: 'sum' }} />}</section>}<Options q={q} value={picks[room.me] ?? null} locked right={r.answer} picks={picks} room={room} /></>}
     {q.game === 'says' && <><section className="paper answer"><div className="ans-art"><Unicorn mood={q.valid ? 'celebrating' : 'laughing'} /></div><div className="ans-text"><small><T row v={q.family ? ['全家挑战', 'Family challenge'] : q.valid ? ['独角兽真的说了', 'Unicorn really said it'] : ['独角兽没有说哦', 'Unicorn did not say it']} /></small><h2><T v={q.family ? q.text! : q.valid ? ['要做动作！', 'You should do it!'] : ['不动才对！', 'Staying still was right!']} /></h2></div></section><div className="doers">{us.filter(u => r.pts?.[u.id]).map(u => <Pair key={u.id} u={u} />)}</div>{TEAMS.filter(t => r.fam?.[t]).map(t => <p key={t} className="paper sentnote"><Badge team={t} /><T v={[`${TEAM[t].name[0]}全家完成，奖励 +${r.fam![t] ?? FAMILY_BONUS}`, `${TEAM[t].name[1]} did it together: +${r.fam![t]}`]} /></p>)}</>}
     {q.game === 'hunt' && <><section className="paper question small"><h2><T v={q.text!} /></h2></section>{r.win?.length ? <div className="creative"><p className="onscene"><T v={['最有创意的宝贝', 'Most creative treasure']} /></p><div className="doers big">{r.win.map(id => room.units[id]).filter(u => !!u).map(u => <figure key={u.id}><Pair u={u} /><figcaption>{label(u)}</figcaption><b>+{r.cre?.[u.id]}</b></figure>)}</div></div> : <div className="doers">{us.filter(u => picks[u.id] === 'yes').map(u => <Pair key={u.id} u={u} />)}</div>}</>}
     {q.game === 'likely' && <Votes room={room} g={g} now={now} shared={shared} />}
@@ -99,7 +98,7 @@ function Reveal({ room, g, now, shared }: { room: Room; g: Game; now: number; sh
 }
 
 export function Stage({ room, shared, onMenu, onBoard }: { room: Room; shared: boolean; onMenu: () => void; onBoard: () => void }) {
-  const now = useNow(room), g = room.game!, info = GAME[g.phase === 'intro' ? g.order[g.gi]! : g.q!.game], before = now < g.starts, left = (g.ends ?? now) - now, s = Math.ceil(left / 1000), [busy, setBusy] = useState(false);
+  const now = useNow(room), g = room.game!, id = g.phase === 'intro' ? g.order[g.gi]! : g.q!.game, info = { id, name: NAMES[id] }, before = now < g.starts, left = (g.ends ?? now) - now, s = Math.ceil(left / 1000), [busy, setBusy] = useState(false);
   useEffect(() => { if (g.phase === 'ask' && g.q?.clip !== undefined) audio.preload(SOUNDS[g.q.clip]!.id); }, [g.seq, g.phase]); // eslint-disable-line react-hooks/exhaustive-deps
   const beat = g.paused ? '' : g.phase === 'ask' && before ? `c${Math.ceil((g.starts - now) / 1000)}` : (g.phase === 'ask' || (g.phase === 'intro' && s <= 3)) && s <= 5 && s > 0 ? `t${s}` : '';
   useEffect(() => { if (beat && shared && !(g.q?.game === 'sound' && beat[0] === 't')) audio.fx('tick'); }, [beat]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Bi } from '../data/types';
-import { GAME } from '../data/games';
 import type { SceneId } from '../art/Scenes';
 import { Unicorn } from '../art/Unicorn';
 import { audio } from '../audio/engine';
 import { Backdrop, PLACE } from '../ui/Backdrop';
 import type { OnlineStart } from '../ui/App';
-import { Btn, Confirm, Gem, Ico, Star, T, useAwake } from '../ui/kit';
+import { Btn, Confirm, Gem, Ico, IconBtn, Star, T, useAwake } from '../ui/kit';
 import { useStore } from '../ui/store';
 import { Families, Ranking } from './Boards';
 import { CONFIG, EMULATOR, remember } from './config';
 import { Entry, failText } from './Entry';
 import { Finale } from './Finale';
 import { Lobby } from './Lobby';
-import { speakerOf } from './logic';
+import { NAMES, speakerOf } from './logic';
 import { NetError, reopen, type Room } from './net';
 import { RoomMenu } from './RoomMenu';
 import { Stage, useNow } from './Stage';
@@ -25,9 +24,9 @@ function Boards({ room, peek, shared, onClose }: { room: Room; peek: boolean; sh
   const g = room.game!, now = useNow(room, !peek), [detail, setDetail] = useState(false), from = peek ? 'total' : 'roundStart', last = g.gi === g.order.length - 1, left = g.ends ? Math.max(0, Math.ceil((g.ends - now) / 1000)) : null;
   useEffect(() => { if (peek || !shared) return; audio.fx('bell'); const a = setTimeout(() => audio.fx('fanfare'), 1900), b = setTimeout(() => audio.fx('applause'), 3000); return () => { clearTimeout(a); clearTimeout(b); }; }, [peek]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div className="board online-board" role="region" aria-label="排行榜 Leaderboards"><div className="board-in"><h1 className="fest"><T v={['家庭对抗榜', 'Family Championship']} /></h1><Families game={g} units={room.units} from={from} delay={1800} big />
-    {!peek && <p className="gemdone"><Gem game={g.order[g.gi]!} /><T row v={[`${GAME[g.order[g.gi]!].name[0]} 完成！`, `${GAME[g.order[g.gi]!].name[1]} complete!`]} /></p>}
+    {!peek && <p className="gemdone"><Gem game={g.order[g.gi]!} /><T row v={[`${NAMES[g.order[g.gi]!][0]} 完成！`, `${NAMES[g.order[g.gi]!][1]} complete!`]} /></p>}
     <h2 className="fest"><T row v={['搭档排行榜', 'Individual Championship']} /></h2><div className="frame"><Ranking game={g} units={room.units} me={room.me} from={from} delay={2600} detail={detail} online={room.online} /></div></div>
-    <div className="dock"><Btn v={detail ? ['显示总分', 'Totals'] : ['各游戏得分', 'By game']} aria-pressed={detail} onClick={() => setDetail(!detail)} />{peek ? <Btn v={['返回', 'Back']} kind="gold" onClick={onClose} /> : room.isHost ? <Btn v={last ? ['去颁奖！', 'To the awards!'] : ['下一个游戏', 'Next game']} kind="gold" onClick={() => void room.host.next()} /> : <p className="hint"><T v={last ? ['马上颁奖……', 'Awards coming up…'] : left !== null ? [`${left} 秒后下一个游戏`, `Next game in ${left}`] : ['等主持人继续', 'Waiting for the host']} /></p>}{!peek && <Btn v={['菜单', 'Menu']} icon={Ico.menu} onClick={onClose} />}</div></div>;
+    <div className="dock"><Btn v={detail ? ['显示总分', 'Totals'] : ['各游戏得分', 'By game']} aria-pressed={detail} onClick={() => setDetail(!detail)} />{peek ? <Btn v={['返回', 'Back']} kind="gold" onClick={onClose} /> : room.isHost ? <Btn v={last ? ['去颁奖！', 'To the awards!'] : ['下一个游戏', 'Next game']} kind="gold" onClick={() => void room.host.next()} /> : <p className="hint"><T v={last ? ['马上颁奖……', 'Awards coming up…'] : left !== null ? [`${left} 秒后下一个游戏`, `Next game in ${left}`] : ['等主持人继续', 'Waiting for the host']} /></p>}{!peek && <IconBtn label={['菜单', 'Menu']} onClick={onClose}>{Ico.menu}</IconBtn>}</div></div>;
 }
 
 function Party({ room, onExit }: { room: Room; onExit: (leave: boolean) => void }) {

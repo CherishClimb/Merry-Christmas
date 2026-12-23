@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import type { GameId } from '../data/types';
-import { GAME, GAME_IDS } from '../data/games';
+import { GAME_IDS } from '../data/games';
 import { audio } from '../audio/engine';
 import { Volumes } from '../ui/HostMenu';
 import { Btn, Confirm, Gem, Ico, IconBtn, Sheet, T, join } from '../ui/kit';
 import { Badge, Pair } from './Boards';
 import { ProfileForm } from './Entry';
 import { Invite } from './Lobby';
-import { captainOf, label, list, other, speakerOf, tally, type Settings } from './logic';
+import { NAMES, captainOf, label, list, other, speakerOf, tally, type Settings } from './logic';
 import type { Room } from './net';
 
 const Switch = ({ on, set, v }: { on: boolean; set: (b: boolean) => void; v: readonly [string, string] }) => <div className="setrow"><T v={v} /><button type="button" className={`switch ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label={join(v)} onClick={() => { audio.fx('tap'); set(!on); }}><i>{on ? Ico.check : null}</i></button></div>;
@@ -16,7 +16,7 @@ const Step = ({ value, by, min, max, unit, name, set }: { value: number; by: num
 function GameSettings({ room }: { room: Room }) {
   const g = room.game!, s = g.settings, save = (p: Partial<Settings>) => void room.host.settings({ ...s, ...p }), locked = g.phase !== 'lobby', off = GAME_IDS.filter(x => !s.order.includes(x));
   const move = (i: number, d: number) => { const o = [...s.order], [x] = o.splice(i, 1); o.splice(i + d, 0, x!); save({ order: o }); };
-  const row = (id: GameId, i: number) => <li key={id} className={i < 0 ? 'dropped' : ''}><div className="setrow"><span className="gname"><Gem game={id} off={i < 0} /><T v={GAME[id].name} /></span>{!locked && <span className="ord">{i > 0 && <IconBtn label={['上移', 'Move up']} onClick={() => move(i, -1)} className="upd">{Ico.back}</IconBtn>}{(i < 0 || s.order.length > 1) && <IconBtn label={i < 0 ? ['加入', 'Add'] : ['移除', 'Leave out']} onClick={() => save({ order: i < 0 ? [...s.order, id] : s.order.filter(x => x !== id) })}>{i < 0 ? Ico.plus : Ico.close}</IconBtn>}</span>}</div>
+  const row = (id: GameId, i: number) => <li key={id} className={i < 0 ? 'dropped' : ''}><div className="setrow"><span className="gname"><Gem game={id} off={i < 0} /><T v={NAMES[id]} /></span>{!locked && <span className="ord">{i > 0 && <IconBtn label={['上移', 'Move up']} onClick={() => move(i, -1)} className="upd">{Ico.back}</IconBtn>}{(i < 0 || s.order.length > 1) && <IconBtn label={i < 0 ? ['加入', 'Add'] : ['移除', 'Leave out']} onClick={() => save({ order: i < 0 ? [...s.order, id] : s.order.filter(x => x !== id) })}>{i < 0 ? Ico.plus : Ico.close}</IconBtn>}</span>}</div>
     {i >= 0 && <div className="setrow nums"><Step name="题数 questions" value={s.n[id]} by={1} min={1} max={20} unit=" 题 Q" set={n => save({ n: { ...s.n, [id]: n } })} /><Step name="时间 time" value={s.t[id]} by={5} min={10} max={120} unit=" 秒 s" set={n => save({ t: { ...s.t, [id]: n } })} /></div>}</li>;
   return <div className="gset"><ol>{s.order.map(row)}{!locked && off.map(id => row(id, -1))}</ol>{locked && <p className="hint"><T v={['新的题数和时间从下一局开始', 'Changes apply from the next game']} /></p>}
     <Switch v={['自动进入下一题', 'Move on automatically']} on={s.auto} set={auto => save({ auto })} /><Switch v={['寻宝创意投票', 'Creativity vote in Treasure Hunt']} on={s.creative} set={creative => save({ creative })} /><Switch v={['最后一局双倍分', 'Double points in the last game']} on={s.double} set={double => save({ double })} /><Switch v={['背景音乐', 'Background music']} on={s.music} set={music => save({ music })} /><Switch v={['音效', 'Sound effects']} on={s.sfx} set={sfx => save({ sfx })} /></div>;

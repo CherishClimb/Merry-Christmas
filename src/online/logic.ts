@@ -37,8 +37,10 @@ export const DEFAULTS: Settings = {
   n: { sound: 8, riddle: 10, says: 6, hunt: 5, likely: 8 }, t: { sound: 20, riddle: 30, says: 20, hunt: 45, likely: 20 },
   order: ['sound', 'riddle', 'says', 'hunt', 'likely'], auto: true, music: true, sfx: true, creative: true, double: false,
 };
+/** Names used online, where riddles become a picture quiz and the hunt spans two homes. */
+export const NAMES: Record<GameId, Bi> = { sound: ['魔法声音猜猜猜', 'Guess the Sound'], riddle: ['圣诞脑洞大挑战', 'Christmas Quiz'], says: ['独角兽说', 'Unicorn Says'], hunt: ['跨城圣诞寻宝', 'Christmas Treasure Hunt'], likely: ['谁最有可能', "Who's Most Likely To"] };
 export const LEAD = 4000, GRACE = 2000, VOTE = 45, FAMILY_BONUS = 50, CREATIVE_BONUS = 50;
-const HOLD: Record<GameId, number> = { sound: 10, riddle: 10, says: 9, hunt: 10, likely: 14 }, INTRO = 12, BOARD = 24;
+const HOLD: Record<GameId, number> = { sound: 11, riddle: 12, says: 10, hunt: 11, likely: 15 }, INTRO = 12, BOARD = 24;
 
 export const lobby = (settings: Settings = DEFAULTS, run = 1): Game => ({ phase: 'lobby', run, settings, order: settings.order, gi: 0, qi: -1, qn: 0, seq: 'lobby', starts: 0, ends: null, paused: null, q: null, res: null, led: {}, stars: {} });
 /** The database drops empty objects and nulls; put them back. */

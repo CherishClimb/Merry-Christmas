@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLASSIC, HUNT, PERFORM, QUIZ, TITLES } from '../src/online/content';
+import { parseConfig } from '../src/online/config';
 import { SOUNDS } from '../src/data/sounds';
 import { LIKELY } from '../src/data/likely';
 import { hasPicture } from '../src/art/Pictures';
@@ -20,6 +21,10 @@ describe('content', () => {
     for (const x of [...HUNT, ...PERFORM, ...CLASSIC]) expect(both(x.text), x.id).toBe(true); for (const t of TITLES) expect(both(t)).toBe(true);
   });
   it('memory questions are answerable', () => { for (const q of QUIZ.filter(q => q.fx === 'mem')) { const seen = q.opts.map(o => q.show!.includes(o.art!)); expect(seen, q.id).toEqual(/not/.test(q.q[1]) ? [false, true, true, true] : [true, false, false, false]); } });
+});
+
+describe('configuration', () => {
+  it('reads the snippet exactly as Firebase shows it', () => { const s = `const firebaseConfig = {\n  apiKey: "AIza-x",\n  authDomain: "p.firebaseapp.com",\n  databaseURL: "https://p-default-rtdb.europe-west1.firebasedatabase.app",\n  projectId: "p",\n  appId: "1:2:web:3"\n};`; expect(parseConfig(s)).toMatchObject({ apiKey: 'AIza-x', projectId: 'p', databaseURL: 'https://p-default-rtdb.europe-west1.firebasedatabase.app' }); expect(parseConfig('{"apiKey":"k","databaseURL":"https://d"}')).toEqual({ apiKey: 'k', databaseURL: 'https://d' }); for (const x of [undefined, '', '{ apiKey: "YOUR_API_KEY", databaseURL: "https://x" }', '{ apiKey: "k" }']) expect(parseConfig(x)).toBeNull(); });
 });
 
 describe('planning', () => {
