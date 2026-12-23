@@ -27,12 +27,10 @@ export interface Question {
 }
 export type Planned = Question & { answer?: string };
 export interface Result { answer?: string; picks?: Record<string, string>; counts?: Record<string, number>; win?: string[]; pts?: Record<string, number>; fam?: Partial<Record<Team, number>>; cre?: Record<string, number>;
-  /** Most Likely To: points for the phone as a team, and whether every team agreed. */
-  team?: Record<string, number>; same?: boolean }
+  /** Most Likely To: every phone chose the same person. */
+  same?: boolean }
 /** One row per question, points per person. Keyed by question, so settling twice can never pay twice. */
-export interface Led { g: GameId | 'fix'; gi: number; p?: Record<string, number>; f?: Partial<Record<Team, number>>; c?: Record<string, number>;
-  /** Points for a phone as a team: both teammates show them, the family counts them once. */
-  u?: Record<string, number> }
+export interface Led { g: GameId | 'fix'; gi: number; p?: Record<string, number>; c?: Record<string, number> }
 export interface Game {
   phase: Phase; run: number; settings: Settings; order: GameId[]; gi: number; qi: number; qn: number; seq: string;
   starts: number; ends: number | null; paused: number | null; q: Question | null; res: Result | null; led: Record<string, Led>; stars: Record<string, number>;
@@ -45,7 +43,7 @@ export const DEFAULTS: Settings = {
 };
 /** Names used online, where riddles become a picture quiz and the hunt spans two homes. */
 export const NAMES: Record<GameId, Bi> = { sound: ['魔法声音猜猜猜', 'Guess the Sound'], riddle: ['圣诞脑洞大挑战', 'Christmas Quiz'], says: ['独角兽说', 'Unicorn Says'], hunt: ['跨城圣诞寻宝', 'Christmas Treasure Hunt'], likely: ['谁最有可能', "Who's Most Likely To"] };
-export const LEAD = 4000, GRACE = 2000, VOTE = 45, FAMILY_BONUS = 50, CREATIVE_BONUS = 50, SAME_BONUS = 50;
+export const LEAD = 4000, GRACE = 2000, VOTE = 45, FAMILY_BONUS = 10, CREATIVE_BONUS = 50, SAME_BONUS = 50;
 const HOLD: Record<GameId, number> = { sound: 11, riddle: 12, says: 10, hunt: 11, likely: 15 }, INTRO = 12, RULES_SECS = 120, BOARD = 24;
 
 export const lobby = (settings: Settings = DEFAULTS, run = 1): Game => ({ phase: 'lobby', run, settings, order: settings.order, gi: 0, qi: -1, qn: 0, seq: 'lobby', starts: 0, ends: null, paused: null, q: null, res: null, led: {}, stars: {} });
@@ -61,6 +59,9 @@ export const label = (u: Unit) => u.child ? `${u.child.name} & ${u.name}` : u.na
 const role = (key: 'speaker' | 'captain') => (units: Units, online: Set<string>, team: Team): Unit | undefined => { const t = list(units).filter(u => u.team === team), on = t.filter(u => online.has(u.id)); return (on.length ? on : t).reduce<Unit | undefined>((best, u) => !best || (u[key] ?? 0) > (best[key] ?? 0) ? u : best, undefined); };
 /** The chosen phone, or the family's first connected phone when it is away. */
 export const speakerOf = role('speaker'), captainOf = role('captain');
+/** The captain a family has picked itself. Until then nobody is shown as captain; `captainOf` only fills in when the party starts without one or the captain is away. */
+export const chosenCaptain = (units: Units, team: Team) => list(units).filter(u => u.team === team && u.captain).reduce<Unit | undefined>((b, u) => !b || u.captain! > b.captain! ? u : b, undefined);
+export const needsCaptain = (units: Units, team: Team) => list(units).filter(u => u.team === team).length > 1 && !chosenCaptain(units, team);
 
 // ---- secret votes (Most Likely To) ------------------------------------------
 export const candidates = (units: Units, cat: Cat = 'all') => people(units).filter(p => cat === 'kids' ? p.child : cat === 'adults' ? !p.child : true);
@@ -145,7 +146,7 @@ export function score(g: Game, ctx: Ctx): { res: Result; led: Led; stars: Record
   else if (q.game === 'says') {
     res.picks = ans; const all = (t: Team) => { const xs = ps.filter(p => p.team === t); return xs.length > 0 && xs.every(p => ans[p.id] === 'yes'); };
     give(p => ans[p.id] === 'yes');
-    if (q.family) for (const t of TEAMS) if (all(t)) fam[t] = FAMILY_BONUS * m;
+    if (q.family) for (const t of TEAMS) if (all(t)) { fam[t] = FAMILY_BONUS * m; for (const p of ps) if (p.team === t) cre[p.id] = FAMILY_BONUS * m; }
   } else if (q.game === 'hunt') {
     res.picks = ans; give(p => ans[p.id] === 'yes');
     const has = (id: string) => ps.some(p => p.unit === id && ans[p.id] === 'yes'), ok = us.filter(u => ctx.votes[u.id] && ctx.units[ctx.votes[u.id]!] && ctx.units[ctx.votes[u.id]!]!.team !== u.team && has(ctx.votes[u.id]!)).map(u => ctx.votes[u.id]!);
@@ -153,9 +154,9 @@ export function score(g: Game, ctx: Ctx): { res: Result; led: Led; stars: Record
   } else { // secret vote: only totals leave the host, never who chose whom
     const ids = new Set(candidates(ctx.units, q.cat).map(p => p.id)), { counts, win } = most(Object.values(ans).filter(v => ids.has(v)));
     res.counts = counts; res.win = win; for (const w of win) stars[w] = (stars[w] ?? 0) + 1; 
-    res.same = us.length > 2 && win.length === 1 && counts[win[0]!] === us.length; res.team = {}; for (const u of us) if (win.includes(ans[u.id] ?? '')) res.team[u.id] = (q.points + (res.same ? SAME_BONUS : 0)) * m;
+    res.same = us.length > 2 && win.length === 1 && counts[win[0]!] === us.length; give(p => win.includes(ans[p.unit] ?? '')); if (res.same) for (const p of ps) cre[p.id] = SAME_BONUS * m;
   }
-  return { res: { ...res, pts, fam, cre }, led: { g: q.game, gi: g.gi, p: pts, f: fam, c: cre, ...(res.team ? { u: res.team } : {}) }, stars };
+  return { res: { ...res, pts, fam, cre }, led: { g: q.game, gi: g.gi, p: pts, c: cre }, stars };
 }
 
 /** The next state after the current phase ends, or is skipped by the host. */
@@ -188,21 +189,16 @@ export const resume = (g: Game, now: number): Game => g.paused ? { ...g, starts:
 
 // ---- scores ----------------------------------------------------------------
 export interface Tally { total: number; before: number; roundStart: number; round: number; gain: number; g: Record<GameId, number> }
-export interface FamTally { total: number; before: number; bonus: number; roundStart: number }
-/** Everything is added up from the ledger every time, so no total can drift. `one` is per person. */
+export interface FamTally { total: number; before: number; roundStart: number }
+/** Everything is added up from the ledger every time, so no total can drift. A family is always exactly the sum of its people. */
 export function tally(g: Game, units: Units): { one: Record<string, Tally>; fam: Record<Team, FamTally> } {
-  const one: Record<string, Tally> = {}, ps = people(units), fam = { snow: { total: 0, before: 0, bonus: 0, roundStart: 0 }, star: { total: 0, before: 0, bonus: 0, roundStart: 0 } };
+  const one: Record<string, Tally> = {}, ps = people(units), fam = { snow: { total: 0, before: 0, roundStart: 0 }, star: { total: 0, before: 0, roundStart: 0 } };
   const cur = g.phase === 'reveal' ? g.seq : '';
   for (const p of ps) one[p.id] = { total: 0, before: 0, roundStart: 0, round: 0, gain: 0, g: { sound: 0, riddle: 0, says: 0, hunt: 0, likely: 0 } };
-  const twice = { total: { snow: 0, star: 0 }, before: { snow: 0, star: 0 }, roundStart: { snow: 0, star: 0 } }; // the child's copy of team points
   for (const [seq, l] of Object.entries(g.led)) {
-    const team = Object.fromEntries(ps.filter(p => l.u?.[p.unit]).map(p => [p.id, l.u![p.unit]!]));
-    for (const p of ps) if (p.child && team[p.id]) { twice.total[p.team] += team[p.id]!; if (seq !== cur) twice.before[p.team] += team[p.id]!; if (l.gi !== g.gi) twice.roundStart[p.team] += team[p.id]!; }
-    for (const part of [l.p, l.c, team]) for (const [id, v] of Object.entries(part ?? {})) { const t = one[id]; if (!t) continue; t.total += v; if (seq !== cur) t.before += v; else t.gain += v; if (l.g !== 'fix') { t.g[l.g] += v; } if (l.g !== 'fix' && l.gi === g.gi) t.round += v; else t.roundStart += v; }
-    for (const t of TEAMS) { const v = l.f?.[t] ?? 0; fam[t].total += v; fam[t].bonus += v; if (seq !== cur) fam[t].before += v; if (l.gi !== g.gi) fam[t].roundStart += v; }
+    for (const part of [l.p, l.c]) for (const [id, v] of Object.entries(part ?? {})) { const t = one[id]; if (!t) continue; t.total += v; if (seq !== cur) t.before += v; else t.gain += v; if (l.g !== 'fix') { t.g[l.g] += v; } if (l.g !== 'fix' && l.gi === g.gi) t.round += v; else t.roundStart += v; }
   }
   for (const p of ps) { const t = one[p.id]!; for (const k of ['total', 'before', 'roundStart'] as const) { t[k] = Math.max(0, t[k]); fam[p.team][k] += t[k]; } }
-  for (const t of TEAMS) for (const k of ['total', 'before', 'roundStart'] as const) fam[t][k] = Math.max(0, fam[t][k] - twice[k][t]);
   return { one, fam };
 }
 /** Equal points share a place: 1, 2, 2, 4. */

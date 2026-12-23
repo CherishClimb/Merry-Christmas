@@ -7,7 +7,7 @@ import { Btn, Confirm, Gem, Ico, IconBtn, Sheet, T, join } from '../ui/kit';
 import { Badge, Pair } from './Boards';
 import { ProfileForm } from './Entry';
 import { Invite } from './Lobby';
-import { NAMES, captainOf, label, list, other, speakerOf, tally, type Settings, people } from './logic';
+import { NAMES, captainOf, chosenCaptain, label, list, other, speakerOf, tally, type Settings, people } from './logic';
 import type { Room } from './net';
 
 const Switch = ({ on, set, v }: { on: boolean; set: (b: boolean) => void; v: readonly [string, string] }) => <div className="setrow"><T v={v} /><button type="button" className={`switch ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label={join(v)} onClick={() => { audio.fx('tap'); set(!on); }}><i>{on ? Ico.check : null}</i></button></div>;
@@ -25,7 +25,7 @@ function GameSettings({ room }: { room: Room }) {
 /** Everyone gets sound and room controls; the host can also run and repair the party. */
 export function RoomMenu({ room, onClose, onLeave }: { room: Room; onClose: () => void; onLeave: () => void }) {
   const [tab, setTab] = useState<'main' | 'settings' | 'people' | 'edit'>('main'), [ask, setAsk] = useState<{ v: readonly [string, string]; text: readonly [string, string]; yes: readonly [string, string]; go: () => void } | null>(null), [invite, setInvite] = useState(false), [busy, setBusy] = useState(false);
-  const g = room.game!, me = room.unit!, host = room.isHost, us = list(room.units), scores = tally(g, room.units).one, live = ['intro', 'ask', 'vote', 'reveal', 'board'].includes(g.phase), mySpeaker = speakerOf(room.units, room.online, me.team)?.id === room.me, myCaptain = captainOf(room.units, room.online, me.team)?.id === room.me;
+  const g = room.game!, me = room.unit!, host = room.isHost, us = list(room.units), scores = tally(g, room.units).one, live = ['intro', 'ask', 'vote', 'reveal', 'board'].includes(g.phase), mySpeaker = speakerOf(room.units, room.online, me.team)?.id === room.me, capOf = (t: typeof me.team) => (g.phase === 'lobby' ? chosenCaptain(room.units, t) : captainOf(room.units, room.online, t))?.id, myCaptain = capOf(me.team) === room.me;
   if (invite) return <Invite code={room.code} onClose={() => setInvite(false)} />;
   const title = ({ main: [`房间 ${room.code}`, `Room ${room.code}`], settings: ['游戏设置', 'Game settings'], people: ['玩家和分数', 'Players and scores'], edit: ['修改我的资料', 'Edit my details'] } as const)[tab];
   return <><Sheet title={title} onClose={tab === 'main' ? onClose : () => setTab('main')}>
@@ -38,7 +38,7 @@ export function RoomMenu({ room, onClose, onLeave }: { room: Room; onClose: () =
         {host && <Btn v={['删除房间', 'Delete room']} kind="red" onClick={() => setAsk({ v: ['删除房间和所有数据？', 'Delete the room and all its data?'], text: ['所有人都会离开，分数无法恢复。', 'Everyone leaves and the scores cannot be restored.'], yes: ['删除', 'Delete'], go: () => void room.host.destroy() })} />}</div></div>}
     {tab === 'settings' && <GameSettings room={room} />}
     {tab === 'edit' && <ProfileForm first={me} busy={busy} submit={['保存', 'Save']} onDone={u => { setBusy(true); void room.edit(u).finally(() => { setBusy(false); setTab('main'); }); }} />}
-    {tab === 'people' && <div className="folk">{us.map(u => { const on = room.online.has(u.id), cap = captainOf(room.units, room.online, u.team)?.id === u.id; return <article key={u.id}><div className="setrow"><Pair u={u} off={!on} /><b>{label(u)}</b><Badge team={u.team} /></div>
+    {tab === 'people' && <div className="folk">{us.map(u => { const on = room.online.has(u.id), cap = capOf(u.team) === u.id; return <article key={u.id}><div className="setrow"><Pair u={u} off={!on} /><b>{label(u)}</b><Badge team={u.team} /></div>
       {people({ [u.id]: u }).map(p => <div key={p.id} className="setrow"><b>{p.name}</b><span className="stepper"><IconBtn label={[`减分 ${p.name}`, `Take points from ${p.name}`]} onClick={() => void room.host.fix(p.id, -50)}>{Ico.minus}</IconBtn><b>{scores[p.id]?.total ?? 0}</b><IconBtn label={[`加分 ${p.name}`, `Give points to ${p.name}`]} onClick={() => void room.host.fix(p.id, 50)}>{Ico.plus}</IconBtn></span></div>)}
       <div className="row"><Btn v={['换村庄', 'Switch village']} className="small" onClick={() => void room.host.team(u.id, other(u.team))} />{!cap && <Btn v={['当队长', 'Make captain']} className="small" onClick={() => void room.host.captain(u.id)} />}{u.id !== room.me && <>{on && <Btn v={['当主持人', 'Make host']} className="small" onClick={() => setAsk({ v: ['交出主持权？', 'Hand over as host?'], text: [`${u.name} 会成为新的主持人。`, `${u.name} becomes the new host.`], yes: ['交给他们', 'Hand over'], go: () => { void room.host.transfer(u.id); onClose(); } })} />}<Btn v={['移除', 'Remove']} className="small" onClick={() => setAsk({ v: ['移除这位玩家？', 'Remove this player?'], text: [`${label(u)} 和他们的分数会离开排行榜。`, `${label(u)} and their points leave the leaderboard.`], yes: ['移除', 'Remove'], go: () => void room.host.kick(u.id) })} /></>}</div></article>; })}</div>}
   </Sheet>{ask && <Confirm title={ask.v} text={ask.text} yes={ask.yes} onNo={() => setAsk(null)} onYes={() => { const go = ask.go; setAsk(null); go(); }} />}</>;

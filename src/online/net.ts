@@ -181,7 +181,7 @@ export class Room {
   ready = (r: boolean) => update(this.ref(`units/${this.me}`), { ready: r });
   speaker = (on: boolean) => update(this.ref(`units/${this.me}`), { speaker: on ? Date.now() : null });
   lead = (on: boolean) => update(this.ref(`units/${this.me}`), { captain: on ? Date.now() : null });
-  edit = (u: NewUnit) => { const c = clean(u); return update(this.ref(`units/${this.me}`), { ...c, child: c.child ?? null }); };
+  edit = (u: NewUnit) => { const c = clean(u); return update(this.ref(`units/${this.me}`), { ...c, child: c.child ?? null, ...(c.team !== this.unit?.team ? { captain: null, speaker: null } : {}) }); };
   /** The first answer counts; the server refuses a second one and anything after the bell. */
   answer = (value: string) => this.mark('answers', 'done', value); vote = (value: string) => this.mark('votes', 'voted', value);
   private async mark(what: 'answers' | 'votes', flag: 'done' | 'voted', value: string): Promise<boolean> {

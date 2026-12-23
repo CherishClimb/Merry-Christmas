@@ -20,7 +20,7 @@ export function Families({ game, units, from = 'total', delay = 700, big }: { ga
   const note: Bi = changed ? [`${TEAM[leader!].name[0]}反超了！`, `${TEAM[leader!].name[1]} takes the lead!`] : !leader ? (val('snow') ? ['平分秋色！', 'All square!'] : ['比赛马上开始', 'Everything to play for']) : close ? [`只差 ${diff} 分，太激烈了！`, `Only ${diff} points apart!`] : [`${TEAM[leader].name[0]}领先 ${diff} 分`, `${TEAM[leader].name[1]} leads by ${diff}`];
   return <section className={`families ${big ? 'big' : ''} ${changed ? 'changed' : ''}`} aria-label="家庭对抗榜 Family Championship">
     <div className="fams">{TEAMS.map(k => <div key={k} className={`fam v-${k} ${leader === k ? 'lead' : ''}`}>{big && <Village team={k} level={glow(val(k), game, units)} lead={leader === k} />}
-      <div className="famline"><Badge team={k} /><T v={TEAM[k].name} /><strong><Num to={val(k)} /></strong></div>{big && t[k].bonus > 0 && <small className="fambonus"><T row v={[`含家庭奖励 ${t[k].bonus}`, `Family bonus ${t[k].bonus}`]} /></small>}</div>)}</div>
+      <div className="famline"><Badge team={k} /><T v={TEAM[k].name} /><strong><Num to={val(k)} /></strong></div></div>)}</div>
     <p className={`famnote ${close && leader ? 'close' : ''}`} key={changed ? 'c' : 'n'}><T row v={note} /></p>
   </section>;
 }
