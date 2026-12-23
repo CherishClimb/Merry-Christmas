@@ -3,8 +3,8 @@
 import { chromium } from 'playwright-core';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
-let URL_ = process.argv[2], server;
-if (!URL_) { server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); let f = u.startsWith('/Merry-Christmas/') ? path.join('dist', u.slice(17) || 'index.html') : ''; if (!f || !fs.existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'text/plain' }); fs.createReadStream(f).pipe(r); }); await new Promise(o => server.listen(0, o)); URL_ = `http://localhost:${server.address().port}/Merry-Christmas/`; }
+const DIST = process.env.DIST ?? 'dist'; let URL_ = process.argv[2], server;
+if (!URL_) { server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); let f = u.startsWith('/Merry-Christmas/') ? path.join(DIST, u.slice(17) || 'index.html') : ''; if (!f || !fs.existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'text/plain' }); fs.createReadStream(f).pipe(r); }); await new Promise(o => server.listen(0, o)); URL_ = `http://localhost:${server.address().port}/Merry-Christmas/`; }
 const b = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=user-gesture-required'] }); const out = [], ok = (n, c, x = '') => { out.push([c, n]); console.log(c ? 'PASS' : 'FAIL', n, x); };
 const page = async (more = {}) => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, ...more }); const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('response', r => r.status() >= 400 && p.errs.push(r.status() + ' ' + r.url())); p.setDefaultTimeout(9000); await p.goto(URL_); await p.waitForSelector('.home'); return [c, p]; };
 const tap = (p, s) => p.locator(s).first().evaluate(e => e.click()); const by = async (p, t) => { if (t === 'Our family' || t === 'Quick Play') await tap(p, 'button:has-text("Local Game")'); await p.locator('button', { hasText: t }).first().evaluate(e => e.click()); };
@@ -15,7 +15,7 @@ const bilingual = p => p.evaluate(() => [...document.querySelectorAll('.t')].fil
 
 async function adventure() {
   const [c, p] = await page({ acceptDownloads: true }); let untranslated = 0;
-  if (!URL_.startsWith('https')) { await by(p, 'Create Game'); await p.waitForSelector('.notice .confirm'); ok('without Firebase the online rooms explain themselves', (await p.locator('.notice').textContent()).includes('Local Game')); await by(p, '返回'); }
+  await by(p, 'Create Game'); await p.waitForSelector('.notice .confirm, .profile'); if (await p.locator('.profile').count()) { ok('with Firebase the room form opens', true); await p.locator('header.top button').first().click(); } else { ok('without Firebase the online rooms explain themselves', (await p.locator('.notice').textContent()).includes('Local Game')); await by(p, '返回'); }
   await by(p, 'Our family'); for (const n of ['奶奶', 'Mia', 'Jörg']) { await by(p, 'Add player'); await p.fill('input:not([type=range])', n); await by(p, 'Save'); } ok('add players through the form', (await state(p)).players.length === 3);
   await p.reload(); await p.waitForSelector('.setup'); ok('family list survives reload', (await p.locator('.person:not(.addp)').count()) === 3); await seed(p, 9); await p.reload(); await by(p, "Let's party");
   const games = []; let reloads = 0, events = 0, steps = 0, scored = 0, wrong = 0;
