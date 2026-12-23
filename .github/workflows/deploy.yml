@@ -14,8 +14,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-        # Optional: paste the firebaseConfig from the Firebase console into a repository variable with this name.
-        env: { VITE_FIREBASE_CONFIG: '${{ vars.VITE_FIREBASE_CONFIG }}' }
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   deploy:

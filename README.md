@@ -59,7 +59,7 @@ Create Game, Join Game and Local Game are on the welcome screen. Without a Fireb
 3. **Realtime Database > Create database**, choose Belgium (europe-west1), start in **locked mode**. (Not Firestore.)
 4. **Realtime Database > Rules**: replace everything with [`database.rules.json`](database.rules.json), then Publish.
 5. **Project settings > Your apps > Web (`</>`)**: register an app without Hosting and copy the `firebaseConfig` snippet. It must contain `databaseURL`; if not, copy the URL shown at the top of the Realtime Database page into it.
-6. GitHub repository **Settings > Secrets and variables > Actions > Variables > New repository variable**: name `VITE_FIREBASE_CONFIG`, value = the whole snippet. Then **Actions > latest run > Re-run all jobs**.
+6. Put the snippet on one line in [`.env.production`](.env.production) and push to `main`. The site deploys by itself.
 
 The web configuration is public by design; the rules protect the data. Never add a service account key.
 

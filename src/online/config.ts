@@ -6,6 +6,8 @@ export function parseConfig(raw: string | undefined): FirebaseConfig | null {
   return out.apiKey && out.databaseURL && !out.apiKey.startsWith('YOUR_') ? out as unknown as FirebaseConfig : null;
 }
 export const EMULATOR = import.meta.env.VITE_FIREBASE_EMULATOR === '1';
+/** Test builds only: lets the end-to-end test look at the room. */
+export const TEST = EMULATOR || import.meta.env.VITE_TEST_ROOM === '1';
 export const CONFIG: FirebaseConfig | null = EMULATOR ? { apiKey: 'demo', databaseURL: 'http://127.0.0.1:9000?ns=demo-party-default-rtdb', projectId: 'demo-party' } : parseConfig(import.meta.env.VITE_FIREBASE_CONFIG as string | undefined);
 
 const KEY = 'unicorn-online:v1';

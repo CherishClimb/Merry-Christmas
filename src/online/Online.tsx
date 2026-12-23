@@ -8,7 +8,7 @@ import type { OnlineStart } from '../ui/App';
 import { Btn, Confirm, Gem, Ico, IconBtn, Star, T, useAwake } from '../ui/kit';
 import { useStore } from '../ui/store';
 import { Families, Ranking } from './Boards';
-import { CONFIG, EMULATOR, remember } from './config';
+import { CONFIG, TEST, remember } from './config';
 import { Entry, failText } from './Entry';
 import { Finale } from './Finale';
 import { Lobby } from './Lobby';
@@ -55,7 +55,7 @@ function Party({ room, onExit }: { room: Room; onExit: (leave: boolean) => void 
 
 export default function Online({ start, onExit }: { start: OnlineStart; onExit: () => void }) {
   const [room, setRoom] = useState<Room | null>(null), [mode, setMode] = useState(start), [error, setError] = useState<Bi | null>(null), { st } = useStore(), live = useRef<Room | null>(null);
-  const enter = useCallback((r: Room) => { live.current = r; if (EMULATOR) (window as unknown as { room: Room }).room = r; history.replaceState(null, '', location.pathname); setRoom(r); }, []);
+  const enter = useCallback((r: Room) => { live.current = r; if (TEST) (window as unknown as { room: Room }).room = r; history.replaceState(null, '', location.pathname); setRoom(r); }, []);
   const out = (leave: boolean) => { void live.current?.close(leave); live.current = null; audio.stopMystery(); audio.setLevels(st.settings); onExit(); };
   const resume = useCallback(() => { setError(null); reopen(start.code!).then(enter, e => { if (e instanceof NetError && e.kind === 'offline') setError(failText(e)); else setMode({ mode: 'join', code: start.code }); }); }, [start.code, enter]);
   const once = useRef(false); useEffect(() => { if (CONFIG && start.mode === 'resume' && !once.current) { once.current = true; resume(); } }, [start.mode, resume]);

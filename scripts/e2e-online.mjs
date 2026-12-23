@@ -1,7 +1,8 @@
 // Six separate phones, ten people, two families, one complete online party, against the Firebase emulators.
 // Usage: npm run emulators   then in another terminal: npm run e2e:online        (SHOTS=dir saves screenshots)
+// REAL=1 plays the same party against the real Firebase project in .env.production (no emulators needed).
 import { chromium } from 'playwright-core'; import { execSync } from 'node:child_process'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-const DIST = 'node_modules/.cache/online-e2e'; if (!process.env.NOBUILD) execSync(`npx vite build --outDir ${DIST} --emptyOutDir`, { stdio: 'pipe', env: { ...process.env, VITE_FIREBASE_EMULATOR: '1' } });
+const DIST = 'node_modules/.cache/online-e2e'; if (!process.env.NOBUILD) execSync(`npx vite build --outDir ${DIST} --emptyOutDir`, { stdio: 'pipe', env: { ...process.env, ...(process.env.REAL ? { VITE_TEST_ROOM: '1' } : { VITE_FIREBASE_EMULATOR: '1' }) } });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((q, r) => { const f = path.join(DIST, decodeURIComponent(q.url.split('?')[0]).replace(/^\/Merry-Christmas\//, '') || 'index.html'); if (!fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'text/plain' }); fs.createReadStream(f).pipe(r); }); await new Promise(o => server.listen(0, o)); const URL_ = `http://localhost:${server.address().port}/Merry-Christmas/`;
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true }); const [W, H] = (process.env.SIZE ?? '390x844').split('x').map(Number);
