@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react';
+import type { Bi } from '../data/types';
+import { AGES, AVATARS } from '../data/avatars';
+import { Avatar } from '../art/Avatars';
+import { Unicorn } from '../art/Unicorn';
+import { audio } from '../audio/engine';
+import { Btn, Ico, IconBtn, Sheet, T } from '../ui/kit';
+import { Pair } from './Boards';
+import { saved, remember, type Profile } from './config';
+import { TEAMS, label, type Child, type Unit } from './logic';
+import { NetError, createRoom, joinRoom, peek, type NewUnit, type Room } from './net';
+import { TEAM, Village } from './Village';
+
+export const failText = (e: unknown): Bi => ({
+  offline: ['连不上网络，请检查一下再试', 'No connection. Please check your internet and try again'], none: ['找不到这个房间，请检查六位数字', 'No room with this code. Please check the six digits'], full: ['房间已经满了', 'This room is full'],
+  setup: ['在线服务还没有完全设置好（请检查 Firebase 的匿名登录和数据库规则）', 'The online service is not fully set up yet (check anonymous sign-in and database rules in Firebase)'], unknown: ['出了点小问题，请再试一次', 'Something went wrong. Please try again'],
+} as Record<string, Bi>)[e instanceof NetError ? e.kind : 'unknown']!;
+
+function PickAvatar({ value, taken, onPick, onClose }: { value: string; taken: string[]; onPick: (a: string) => void; onClose: () => void }) {
+  return <Sheet title={['选择头像', 'Choose an avatar']} onClose={onClose}><div className="avgrid" role="radiogroup" aria-label="头像 Avatar">{AVATARS.map(a => <button type="button" key={a.id} role="radio" aria-checked={value === a.id} className={`${value === a.id ? 'on' : ''} ${taken.includes(a.id) ? 'taken' : ''}`} onClick={() => { audio.fx('select'); onPick(a.id); onClose(); }}><Avatar id={a.id} /><T v={a.name} /></button>)}</div></Sheet>;
+}
+
+/** Name, village, and an optional little teammate. Nothing else is ever asked. */
+export function ProfileForm({ first, taken = [], submit, busy, onDone, lockTeam }: { first?: Profile; taken?: string[]; submit: Bi; busy: boolean; onDone: (u: NewUnit) => void; lockTeam?: boolean }) {
+  const free = AVATARS.filter(a => !taken.includes(a.id)); const init = first ?? saved().profile;
+  const [name, setName] = useState(init?.name ?? ''), [avatar, setAvatar] = useState(init?.avatar ?? free[Math.floor(Math.random() * free.length)]?.id ?? 'unicorn'), [team, setTeam] = useState(init?.team ?? '');
+  const [duo, setDuo] = useState<boolean | null>(init ? !!init.child : null), [child, setChild] = useState<Child>(init?.child ?? { name: '', avatar: free.find(a => a.id !== avatar)?.id ?? 'babyunicorn', age: 'little' }), [pick, setPick] = useState<'me' | 'child' | null>(null);
+  const ok = !!name.trim() && !!team && duo !== null && (!duo || !!child.name.trim());
+  const go = () => { if (!ok || !team) return; const u: NewUnit = { name: name.trim(), avatar, team, ...(duo ? { child: { ...child, name: child.name.trim() } } : {}) }; remember({ profile: { ...u, team } }); onDone(u); };
+  return <form className="profile" onSubmit={e => { e.preventDefault(); go(); }}>
+    <section className="paper"><h2><T v={['你叫什么名字？', "What's your name?"]} /></h2><div className="whorow"><button type="button" className="avpick" onClick={() => setPick('me')} aria-label="选择你的头像 Choose your avatar"><Avatar id={avatar} /><i>{Ico.plus}</i></button><input value={name} maxLength={14} autoComplete="off" enterKeyHint="done" placeholder="奶奶 / Mama" aria-label="你的名字 Your name" onChange={e => setName(e.target.value)} /></div></section>
+    {!lockTeam && <section><h2 className="fest"><T v={['选择你的圣诞村庄', 'Choose your Christmas Village']} /></h2><div className="teampick" role="radiogroup" aria-label="村庄 Village">{TEAMS.map(k => <button type="button" key={k} role="radio" aria-checked={team === k} className={`${k} ${team === k ? 'on' : ''}`} onClick={() => { audio.fx('select'); setTeam(k); }}><Village team={k} level={team === k ? 4 : 2} /><T v={TEAM[k].name} />{team === k && <span className="tick">{Ico.check}</span>}</button>)}</div></section>}
+    <section className="paper"><h2><T v={['你和小朋友一起玩吗？', 'Are you playing with a child?']} /></h2><div className="duo" role="radiogroup" aria-label="一起玩 Playing together"><button type="button" role="radio" aria-checked={duo === false} className={duo === false ? 'on' : ''} onClick={() => { audio.fx('select'); setDuo(false); }}><Pair u={{ avatar }} /><T v={['我自己', 'Just me']} /></button><button type="button" role="radio" aria-checked={duo === true} className={duo ? 'on' : ''} onClick={() => { audio.fx('select'); setDuo(true); }}><Pair u={{ avatar, child }} /><T v={['我和小朋友', 'With a little teammate']} /></button></div>
+      {duo && <div className="childbox"><div className="whorow"><button type="button" className="avpick" onClick={() => setPick('child')} aria-label="选择小朋友的头像 Choose the child's avatar"><Avatar id={child.avatar} /><i>{Ico.plus}</i></button><input value={child.name} maxLength={14} autoComplete="off" enterKeyHint="done" placeholder="小朋友的小名 / Nickname" aria-label="小朋友的小名 Child's nickname" onChange={e => setChild({ ...child, name: e.target.value })} /></div>
+        <div className="ages two" role="radiogroup" aria-label="年龄 Age">{AGES.slice(0, 2).map(a => <button type="button" key={a.id} role="radio" aria-checked={child.age === a.id} className={child.age === a.id ? 'on' : ''} onClick={() => { audio.fx('tap'); setChild({ ...child, age: a.id }); }}><T v={a.name} /><b>{a.range}</b></button>)}</div>
+        <p className="hint"><T v={['你们共用一部手机，一起回答，一起得分', 'You share one phone, one answer and one score']} /></p></div>}</section>
+    <div className="dock"><Btn v={busy ? ['请稍等……', 'One moment…'] : submit} kind="gold" className="big" type="submit" disabled={!ok || busy} /></div>
+    {pick && <PickAvatar value={pick === 'me' ? avatar : child.avatar} taken={[...taken, pick === 'me' ? (duo ? child.avatar : '') : avatar]} onPick={a => pick === 'me' ? setAvatar(a) : setChild({ ...child, avatar: a })} onClose={() => setPick(null)} />}
+  </form>;
+}
+
+export function Entry({ mode, code: given, onRoom, onBack }: { mode: 'create' | 'join'; code?: string; onRoom: (r: Room) => void; onBack: () => void }) {
+  const [code, setCode] = useState(given ?? ''), [seen, setSeen] = useState<{ away: Unit[]; taken: string[] } | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState<Bi | null>(null);
+  const work = async (f: () => Promise<Room | void>) => { setBusy(true); setError(null); try { const r = await f(); if (r) onRoom(r); } catch (e) { setError(failText(e)); } finally { setBusy(false); } };
+  const look = (c: string) => work(async () => { const p = await peek(c); const mine = Object.values(p.units).find(u => u.uid === p.uid); if (mine) return joinRoom(c, { claim: mine.id }); setSeen({ away: Object.values(p.units).filter(u => p.away.has(u.id)), taken: Object.values(p.units).flatMap(u => [u.avatar, u.child?.avatar ?? '']) }); });
+  useEffect(() => { if (mode === 'join' && given) void look(given); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const form = mode === 'create' || seen;
+  return <main className="screen entry">
+    <header className="top"><IconBtn label={['返回', 'Back']} onClick={onBack}>{Ico.back}</IconBtn><h1 className="fest"><T v={mode === 'create' ? ['创建游戏', 'Create Game'] : seen ? [`加入房间 ${code}`, `Join room ${code}`] : ['加入游戏', 'Join Game']} /></h1><span className="iconbtn ghosted" /></header>
+    <div className="entry-in">
+      {error && <p className="paper problem" role="alert"><T v={error} /></p>}
+      {!form && <form className="codeform" onSubmit={e => { e.preventDefault(); if (code.length === 6) void look(code); }}><div className="hosty"><Unicorn mood={busy ? 'thinking' : 'excited'} /></div><section className="paper"><h2><T v={['输入六位房间号', 'Enter the six-digit room code']} /></h2><input className="codeinput" inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" maxLength={6} value={code} placeholder="••••••" aria-label="房间号 Room code" onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} /></section><Btn v={busy ? ['正在寻找……', 'Looking…'] : ['找到房间', 'Find the room']} kind="gold" className="big" type="submit" disabled={code.length !== 6 || busy} /></form>}
+      {form && seen && seen.away.length > 0 && <section className="paper back"><h2><T v={['你已经在房间里了吗？', 'Were you already playing?']} /></h2><p className="hint"><T v={['点一下自己，分数都还在', 'Tap yourself. Your points are safe']} /></p><div className="backlist">{seen.away.map(u => <button type="button" key={u.id} className="chip" disabled={busy} onClick={() => { audio.fx('select'); void work(() => joinRoom(code, { claim: u.id })); }}><Pair u={u} /><b>{label(u)}</b></button>)}</div></section>}
+      {form && <ProfileForm taken={seen?.taken} busy={busy} submit={mode === 'create' ? ['创建房间', 'Create the room'] : ['加入派对', 'Join the party']} onDone={u => void work(() => mode === 'create' ? createRoom(u) : joinRoom(code, { unit: u }))} />}
+    </div>
+  </main>;
+}

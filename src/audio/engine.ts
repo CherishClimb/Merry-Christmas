@@ -35,6 +35,9 @@ class PartyAudio {
     if (this.ctx.state !== 'running') void this.ctx.resume();
     if (!this.timer) { this.songEnd = this.ctx.currentTime + .3; this.timer = window.setInterval(() => this.schedule(), 200); }
   }
+  /** False until the first tap on this phone. */
+  get ready() { return this.ctx?.state === 'running'; }
+  preload(id: string) { if (this.ctx) void this.buffer(id).catch(() => undefined); }
   setLevels(l: Levels) {
     this.levels = l;
     if (!this.ctx) return;

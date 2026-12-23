@@ -56,6 +56,15 @@ export function Confirm({ title, text, yes, onYes, onNo }: { title: Bi; text: Bi
   return <div className="veil veil-top" onClick={onNo}><div className="confirm paper" role="alertdialog" aria-modal="true" aria-label={join(title)} onClick={e => e.stopPropagation()}><h2><T v={title} /></h2><p><T v={text} /></p><div className="row"><Btn v={['取消', 'Cancel']} onClick={onNo} autoFocus /><Btn v={yes} kind="red" onClick={onYes} /></div></div></div>;
 }
 
+/** Keeps the phone awake during a round. */
+export function useAwake(active: boolean) {
+  useEffect(() => {
+    if (!active || !('wakeLock' in navigator)) return; let l: WakeLockSentinel | null = null, off = false;
+    const on = () => { if (!document.hidden) navigator.wakeLock.request('screen').then(x => { if (off) void x.release(); else l = x; }).catch(() => undefined); }; on(); document.addEventListener('visibilitychange', on);
+    return () => { off = true; document.removeEventListener('visibilitychange', on); void l?.release(); };
+  }, [active]);
+}
+
 /** 3 - 2 - 1 overlay with a drum-roll of ticks. */
 export function Countdown({ go, onDone }: { go: Bi; onDone: () => void }) {
   const [n, setN] = useState(3); const done = useRef(onDone); done.current = onDone;
