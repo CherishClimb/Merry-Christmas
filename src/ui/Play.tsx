@@ -94,6 +94,7 @@ export function Play({ onMenu, onBoard, frozen }: { onMenu: () => void; onBoard:
     send({ t: 'commit', ...at });
     if (winners.length) { const after = { ...total }; for (const w of winners) after[w] = (after[w] ?? 0) + pts; setBurst({ key: Date.now(), before: total, after, winners, points: pts, magic: isMagic(round) }); }
   };
+  const undo = () => { lock.current = ''; setBurst(null); send({ t: 'undo' }); }; // the reopened question must accept a new score at once
   const n = st.players.length, picked = round.selected;
   const gameTotal = totals(ses, st.players, round.game);
   return <main className={`screen play play-${round.phase}`}>
@@ -104,10 +105,10 @@ export function Play({ onMenu, onBoard, frozen }: { onMenu: () => void; onBoard:
     {round.phase === 'reveal' ? <div className="reveal" key={key + 'r'}><Answer round={round} />
       <section className="scoring" aria-label="计分 Scoring"><p className="who"><T row v={round.game === 'likely' ? ['选出得票最多的人', 'Tap the winner'] : round.game === 'says' ? ['谁做对了？', 'Who got it right?'] : round.game === 'hunt' ? ['谁找到了？', 'Who found something?'] : ['谁答对了？', 'Who got it right?']} /><span className="each">+{pts}<Star /></span></p>
         <div className={`pgrid n${n > 9 ? 12 : n > 6 ? 9 : n > 4 ? 6 : 4}`}>{st.players.map(p => { const on = picked.includes(p.id); return <button type="button" key={p.id} className={`pcard ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => { audio.fx(on ? 'deselect' : 'select'); send({ t: 'toggle', player: p.id }); }}><span className="pcv"><Avatar id={p.avatar} />{on && <span className="tick">{Ico.check}</span>}</span><b>{p.name}</b><span className="ptot" title={`${gameTotal[p.id]}`}>{total[p.id]}{on ? <em>+{pts}</em> : <Star />}</span></button>; })}</div>
-        <div className="quick"><Btn v={['全部答对', 'Everyone']} onClick={() => { audio.fx('sparkle'); send({ t: 'select', players: st.players.map(p => p.id) }); }} /><Btn v={['无人答对', 'Nobody']} onClick={() => { send({ t: 'select', players: [] }); commit([]); }} /><Btn v={['撤销', 'Undo']} icon={Ico.undo} disabled={!canUndo} onClick={() => send({ t: 'undo' })} /><Btn v={['跳过', 'Skip']} icon={Ico.skip} onClick={() => send({ t: 'skip', ...at })} /></div>
+        <div className="quick"><Btn v={['全部答对', 'Everyone']} onClick={() => { audio.fx('sparkle'); send({ t: 'select', players: st.players.map(p => p.id) }); }} /><Btn v={['无人答对', 'Nobody']} onClick={() => { send({ t: 'select', players: [] }); commit([]); }} /><Btn v={['撤销', 'Undo']} icon={Ico.undo} disabled={!canUndo} onClick={undo} /><Btn v={['跳过', 'Skip']} icon={Ico.skip} onClick={() => send({ t: 'skip', ...at })} /></div>
         <Btn v={picked.length ? [`下一题（${picked.length} 人各得 ${pts} 颗星）`, `Next: ${picked.length} × ${pts} stars`] : ['下一题', 'Next']} kind="gold" className="big next" onClick={() => commit(picked)} /></section></div>
       : round.phase === 'ask' ? <><Ask key={key} round={round} frozen={frozen || !!burst} onReveal={() => { audio.stopMystery(); audio.hush(); audio.fx('reveal'); send({ t: 'reveal', ...at }); }} />
-        <div className="askfoot"><Btn v={['撤销上一题', 'Undo last']} icon={Ico.undo} kind="ghost" disabled={!canUndo} onClick={() => { setBurst(null); send({ t: 'undo' }); }} /><Btn v={['跳过', 'Skip']} icon={Ico.skip} kind="ghost" onClick={() => send({ t: 'skip', ...at })} /></div></> : null}
+        <div className="askfoot"><Btn v={['撤销上一题', 'Undo last']} icon={Ico.undo} kind="ghost" disabled={!canUndo} onClick={undo} /><Btn v={['跳过', 'Skip']} icon={Ico.skip} kind="ghost" onClick={() => send({ t: 'skip', ...at })} /></div></> : null}
     {round.phase === 'event' && !burst && <EventCard key={key} round={round} onDone={() => send({ t: 'eventDone', ...at })} />}
     {burst && <Burst key={burst.key} info={burst} onDone={() => setBurst(null)} />}
   </main>;
