@@ -141,7 +141,7 @@ export class Room {
   /** Plans the round once. A phone that takes over later finds the same questions. */
   private async planned(g: Game): Promise<Planned[]> {
     const key = this.planKey(g), have = this.secret?.plan?.[key]; if (have) return Object.values(have);
-    const p = plan(g.order[g.gi] as GameId, g.settings, this.secret?.used ?? {});
+    const p = plan(g.order[g.gi] as GameId, g.settings, this.secret?.used ?? {}, Math.random, this.units);
     const t = await runTransaction(this.ref(`secret/plan/${key}`), (cur: Planned[] | null) => cur ?? strip(p.qs)); const qs = Object.values(t.snapshot.val() as Planned[]);
     await update(this.ref('secret/used'), Object.fromEntries(p.ids.map(id => [id, true]))); return qs;
   }
@@ -170,7 +170,7 @@ export class Room {
     pause: () => this.command(g => pause(g, this.now())), resume: () => this.command(g => resume(g, this.now())),
     endRound: () => this.command(g => endRound(g, this.now())), endGame: () => this.command(g => finish(g, this.now())),
     settings: (s: Settings) => this.command(g => { const c = checkSettings(s); return { ...g, settings: c, order: g.phase === 'lobby' ? c.order : g.order }; }),
-    fix: (unit: string, delta: number) => { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); return this.command(g => correct(g, this.units, unit, delta, id)); },
+    fix: (person: string, delta: number) => { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); return this.command(g => correct(g, this.units, person, delta, id)); },
     again: () => this.command(g => ({ ...lobby(g.settings, g.run + 1) })).then(() => Promise.all(Object.keys(this.units).map(id => set(this.ref(`units/${id}/ready`), false).catch(() => undefined)))),
     team: (unit: string, team: Team) => update(this.ref(`units/${unit}`), { team, captain: null, speaker: null }), captain: (unit: string) => update(this.ref(`units/${unit}`), { captain: Date.now() }),
     kick: (unit: string) => remove(this.ref(`units/${unit}`)), transfer: (unit: string) => update(this.ref('meta'), { owner: unit, host: unit }),
@@ -180,11 +180,12 @@ export class Room {
   // ---- every player ----
   ready = (r: boolean) => update(this.ref(`units/${this.me}`), { ready: r });
   speaker = (on: boolean) => update(this.ref(`units/${this.me}`), { speaker: on ? Date.now() : null });
+  lead = (on: boolean) => update(this.ref(`units/${this.me}`), { captain: on ? Date.now() : null });
   edit = (u: NewUnit) => { const c = clean(u); return update(this.ref(`units/${this.me}`), { ...c, child: c.child ?? null }); };
   /** The first answer counts; the server refuses a second one and anything after the bell. */
   answer = (value: string) => this.mark('answers', 'done', value); vote = (value: string) => this.mark('votes', 'voted', value);
   private async mark(what: 'answers' | 'votes', flag: 'done' | 'voted', value: string): Promise<boolean> {
-    const g = this.game; if (!g?.q || !this.me) return false; const open = g.q.game === 'hunt' && what === 'answers' ? value : 'x';
+    const g = this.game; if (!g?.q || !this.me) return false; const open = g.q.game === 'hunt' && what === 'answers' ? 'yes' : 'x';
     try { await update(ref(db, `rooms/${this.code}`), { [`${what}/${g.seq}/${this.me}`]: value, [`${flag}/${g.seq}/${this.me}`]: open }); return true; } catch { return false; }
   }
   /** Stops listening. With `leave` the place in the lobby is given up as well. */

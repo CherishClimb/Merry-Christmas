@@ -17,6 +17,7 @@ export const Ico = {
   menu: <svg viewBox="0 0 24 24" className="ico"><path d="M5 7h14M5 12h14M5 17h14" {...stroke} /></svg>,
   back: <svg viewBox="0 0 24 24" className="ico"><path d="M14.5 5.5 8 12l6.5 6.5" {...stroke} /></svg>,
   close: <svg viewBox="0 0 24 24" className="ico"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" {...stroke} /></svg>,
+  info: <svg viewBox="0 0 24 24" className="ico"><path d="M12 11v7M12 6.4v.1" {...stroke} strokeWidth={3.4} /></svg>,
   cup: <svg viewBox="0 0 24 24" className="ico"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 5 3.4 5M17 6h3c0 3-1.2 5-3.4 5M12 14v4M8 20h8" {...stroke} /></svg>,
   sound: <svg viewBox="0 0 24 24" className="ico"><path d="M4 10v4h3.5L12 18V6L7.5 10zM15.5 9.5c1.3 1.6 1.3 3.4 0 5M18 7c2.7 3 2.7 7 0 10" {...stroke} /></svg>,
   undo: <svg viewBox="0 0 24 24" className="ico"><path d="M8 5 4 9l4 4M4 9h9.5a5 5 0 0 1 0 10H9" {...stroke} /></svg>,

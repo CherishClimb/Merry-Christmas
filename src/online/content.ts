@@ -94,3 +94,15 @@ export const HUNT = [
 
 /** Funny temporary titles for the person with the most votes. */
 export const TITLES: Bi[] = [['圣诞传奇人物', 'Christmas Legend'], ['全场焦点', 'Star of the Moment'], ['大家都懂的那个人', 'We All Knew It'], ['调皮精灵队长', 'Captain of the Cheeky Elves'], ['雪花村和星光村共同认证', 'Officially Certified by Both Villages'], ['独角兽的头号嫌疑人', "The Unicorn's Number One Suspect"], ['年度最佳主角', 'Lead Role of the Year'], ['神秘姜饼大师', 'Grand Gingerbread Master'], ['驯鹿都点头同意', 'Even the Reindeer Agree'], ['圣诞老人特别关注', "On Santa's Special List"], ['闪亮小麻烦', 'Sparkly Little Troublemaker'], ['全家公认冠军', 'Family Champion by Vote']];
+
+/** Questions about adults only, children only, or for the children to decide. All others are for everyone. */
+const v = (cat: 'adults' | 'kids' | 'decide', id: string, zh: string, en: string) => ({ id, cat, q: [`谁最有可能${zh}？`, `Who is most likely to ${en}?`] as Bi });
+export const VOTES = [
+  v('adults', 'a_burn', '把圣诞大餐烤焦', 'burn the Christmas dinner'), v('adults', 'a_lego', '比小朋友更爱玩玩具', 'enjoy the toys more than the children do'), v('adults', 'a_lights', '花三个小时解开一串彩灯', 'spend three hours untangling the fairy lights'),
+  v('adults', 'a_nap', '说「我只是闭一下眼睛」', 'say "I am only resting my eyes"'), v('adults', 'a_naughty', '小时候最调皮', 'have been the naughtiest child'), v('adults', 'a_manual', '不看说明书就开始组装', 'build something without reading the instructions'),
+  v('adults', 'a_last', '圣诞前一天才买礼物', 'buy all the presents on the last day'), v('adults', 'a_disco', '在舞池里跳到最后', 'be the last one on the dance floor'), v('adults', 'a_santa', '扮演最像的圣诞老人', 'make the best Santa'), v('adults', 'a_sweets', '偷吃小朋友的糖果', "eat the children's sweets"),
+  v('kids', 'k_president', '长大后当总统', 'become president one day'), v('kids', 'k_unicorn', '骑着独角兽去幼儿园', 'ride a unicorn to kindergarten'), v('kids', 'k_present', '第一个拆开礼物', 'open their presents first'), v('kids', 'k_icecream', '一次吃五个冰淇淋', 'eat five ice creams in a row'),
+  v('kids', 'k_puddle', '把自己弄得全身是泥', 'come home covered in mud'), v('kids', 'k_santa', '说服圣诞老人多给一份礼物', 'talk Santa into one extra present'), v('kids', 'k_laugh', '让大家笑得停不下来', 'make everybody laugh the most'), v('kids', 'k_dino', '养一只小恐龙当宠物', 'keep a baby dinosaur as a pet'), v('kids', 'k_bed', '最不想上床睡觉', 'refuse to go to bed'), v('kids', 'k_space', '成为宇航员', 'become an astronaut'),
+  v('decide', 'd_monster', '赶走床底下的怪兽', 'chase away the monster under the bed'), v('decide', 'd_story', '讲最好听的睡前故事', 'tell the best bedtime story'), v('decide', 'd_silly', '做最搞笑的鬼脸', 'pull the funniest face'), v('decide', 'd_castle', '搭最高的枕头城堡', 'build the biggest pillow castle'),
+  v('decide', 'd_cuddle', '抱起来最舒服', 'be the best to cuddle'), v('decide', 'd_kid', '其实还是个小朋友', 'secretly still be a child'), v('decide', 'd_magic', '会真正的魔法', 'know real magic'), v('decide', 'd_snack', '藏着最好吃的零食', 'have the best secret snacks'), v('decide', 'd_animal', '变成一只小猫', 'turn into a kitten'), v('decide', 'd_tickle', '最怕痒', 'be the most ticklish'),
+];
