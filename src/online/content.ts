@@ -74,7 +74,7 @@ export const PERFORM: Perform[] = [
   f('unicorns', '全家变成独角兽，优雅地走一圈！', 'Everyone becomes an elegant unicorn!', '用手做一个角就好', 'Just make a horn with your hands'),
   f('wavefar', '一起向另一个村庄的家人挥手、送飞吻！', 'Wave and blow kisses to the other village!', '坐着挥手也一样温暖', 'A seated wave is just as warm'),
   f('fashion', '圣诞时装秀！给小朋友戴上怪帽子！', 'Christmas fashion show! Put a silly hat on someone!', '坐着的人当评委，也要戴帽子', 'Seated judges need a hat too'),
-  f('sleepy', '圣诞大餐吃太饱了，全家一起打呼噜！', 'Too much dinner! Everybody snores together!', '这一题坐着最合适', 'Perfect for anyone sitting down'),
+  f('sleepy', '玩得太累了，全家一起打呼噜！', 'So much fun, so sleepy! Everybody snores together!', '这一题坐着最合适', 'Perfect for anyone sitting down'),
   f('surprise', '假装打开世界上最奇怪的礼物！', 'Pretend to open the strangest present ever!', '坐着拆礼物', 'Unwrap it from your seat'),
   f('hohoho', '全家一起大声「呵呵呵」！', 'The loudest family "Ho ho ho"!', '坐着也能震动屋顶', 'You can shake the roof from a chair'),
   f('snowmanbuild', '用一位家人堆一个雪人，加上鼻子和帽子！', 'Build a snowman out of a family member!', '坐着的雪人最稳', 'A seated snowman never falls over'),
@@ -98,7 +98,7 @@ export const TITLES: Bi[] = [['圣诞传奇人物', 'Christmas Legend'], ['全�
 /** Questions about adults only, children only, or for the children to decide. All others are for everyone. */
 const v = (cat: 'adults' | 'kids' | 'decide', id: string, zh: string, en: string) => ({ id, cat, q: [`谁最有可能${zh}？`, `Who is most likely to ${en}?`] as Bi });
 export const VOTES = [
-  v('adults', 'a_burn', '把圣诞大餐烤焦', 'burn the Christmas dinner'), v('adults', 'a_lego', '比小朋友更爱玩玩具', 'enjoy the toys more than the children do'), v('adults', 'a_lights', '花三个小时解开一串彩灯', 'spend three hours untangling the fairy lights'),
+  v('adults', 'a_burn', '把圣诞饼干烤焦', 'burn the Christmas cookies'), v('adults', 'a_lego', '比小朋友更爱玩玩具', 'enjoy the toys more than the children do'), v('adults', 'a_lights', '花三个小时解开一串彩灯', 'spend three hours untangling the fairy lights'),
   v('adults', 'a_nap', '说「我只是闭一下眼睛」', 'say "I am only resting my eyes"'), v('adults', 'a_naughty', '小时候最调皮', 'have been the naughtiest child'), v('adults', 'a_manual', '不看说明书就开始组装', 'build something without reading the instructions'),
   v('adults', 'a_last', '圣诞前一天才买礼物', 'buy all the presents on the last day'), v('adults', 'a_disco', '在舞池里跳到最后', 'be the last one on the dance floor'), v('adults', 'a_santa', '扮演最像的圣诞老人', 'make the best Santa'), v('adults', 'a_sweets', '偷吃小朋友的糖果', "eat the children's sweets"),
   v('kids', 'k_president', '长大后当总统', 'become president one day'), v('kids', 'k_unicorn', '骑着独角兽去幼儿园', 'ride a unicorn to kindergarten'), v('kids', 'k_present', '第一个拆开礼物', 'open their presents first'), v('kids', 'k_icecream', '一次吃五个冰淇淋', 'eat five ice creams in a row'),

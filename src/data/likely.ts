@@ -5,7 +5,7 @@ const l = (id: string, zh: string, en: string): Likely =>
 
 export const LIKELY: Likely[] = [
   l('cookies', '偷偷吃掉所有圣诞饼干', 'secretly eat all the Christmas cookies'),
-  l('asleep', '在圣诞晚餐后第一个睡着', 'fall asleep first after Christmas dinner'),
+  l('asleep', '在沙发上第一个睡着', 'be the first to fall asleep on the sofa'),
   l('hidden', '忘记把礼物藏在哪里', 'forget where they hid the presents'),
   l('believe', '相信独角兽真的存在', 'believe unicorns are real'),
   l('dance', '教圣诞老人跳舞', 'teach Santa how to dance'),

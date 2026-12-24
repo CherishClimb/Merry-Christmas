@@ -54,7 +54,7 @@ try {
     const q = g.q; await until(() => same(x => x.seq === g.seq)); const qs = await Promise.all(six.map(G)); if (!qs.every(x => JSON.stringify(x.q) === JSON.stringify(qs[0].q) && x.ends === qs[0].ends)) sync = false; drift = Math.max(drift, ...qs.map(x => Math.abs(x.now - qs[0].now)));
     if (g.gi + g.qi === 0) { await wait(600); await shot(ps[1], '07-countdown'); } await until(async () => (await G(host)).now > g.starts + 250);
     if (JSON.stringify(g).includes('"answer"')) privacy = false;
-    if (g.gi === 0 && g.qi === 1) { // the clock stops for dinner, and nobody can answer meanwhile
+    if (g.gi === 0 && g.qi === 1) { // the clock stops for a break, and nobody can answer meanwhile
       await click(host, 'Pause'); await until(() => same(x => x.paused)); await wait(1200); await shot(ps[2], '08-paused'); const a = await G(ps[2]); await ps[2].evaluate(() => window.room.answer('A')); await click(host, 'Resume'); await until(() => same(x => !x.paused)); const z = await G(ps[2]); ok('pause stops the clock on every phone', z.ends - a.ends > 1000 && !z.mine);
     }
     // one device per village plays the mystery sound; two extra replays each; the big screen drops out and comes back

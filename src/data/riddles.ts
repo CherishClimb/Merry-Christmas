@@ -31,7 +31,7 @@ export const RIDDLES: Riddle[] = [
   r('comb', 'family', 'object', '什么东西有很多牙齿，却不会咬人？', 'What has many teeth but cannot bite?', '梳子', 'A comb', '早上照镜子时用', 'You use it at the mirror', 'comb'),
   r('water', 'family', 'object', '什么东西越洗越脏？', 'What gets dirtier the more you wash things with it?', '水', 'Water', '打开水龙头就有', 'It comes out of the tap', 'water'),
   r('towel', 'family', 'object', '什么东西越擦越湿？', 'What gets wetter the more it dries?', '毛巾', 'A towel', '洗完澡时找它', 'You reach for it after a bath', 'towel'),
-  r('clock', 'family', 'object', '什么东西有脸、有指针，却没有眼睛和鼻子？', 'What has a face and hands, but no eyes and no nose?', '时钟', 'A clock', '它告诉你什么时候吃饭', 'It tells you when dinner is', 'clock'),
+  r('clock', 'family', 'object', '什么东西有脸、有指针，却没有眼睛和鼻子？', 'What has a face and hands, but no eyes and no nose?', '时钟', 'A clock', '看一看它，就知道现在几点', 'Look at it to know what time it is', 'clock'),
   r('candle', 'family', 'object', '什么东西刚开始很高，越老越矮？', 'What is tall when it is young and short when it is old?', '蜡烛', 'A candle', '生日蛋糕上也有', 'You also see it on birthday cakes', 'candle'),
   r('shadow', 'family', 'logic', '晴天时谁一直跟着你，天黑了就不见了？', 'Who follows you on a sunny day and disappears in the dark?', '你的影子', 'Your shadow', '你跳，它也跳', 'When you jump, it jumps', 'shadow'),
   r('egg', 'family', 'object', '什么东西要先打破才能用？', 'What must be broken before you can use it?', '鸡蛋', 'An egg', '母鸡送给我们的', 'A gift from a hen', 'egg'),

@@ -32,7 +32,7 @@ export const SOUNDS: SoundItem[] = [
   s('waves', '海浪', 'Ocean waves', '夏天在沙滩上', 'Think of summer on the beach'),
   s('toothbrush', '刷牙', 'Brushing teeth', '睡觉前要做的事', 'You do this before bed'),
   s('sneeze', '打喷嚏', 'A sneeze', '祝你健康！', 'Bless you!'),
-  s('snore', '打呼噜', 'Snoring', '晚饭后沙发上常有', 'Often heard on the sofa after dinner'),
+  s('snore', '打呼噜', 'Snoring', '有人在沙发上睡着了', 'Somebody fell asleep on the sofa'),
   s('laugh', '哈哈大笑', 'Laughing', '听到好笑的笑话时', 'After a very good joke'),
   s('fart', '放屁', 'A funny fart', '不是我！', 'It was not me!'),
   s('toilet', '冲马桶', 'A toilet flushing', '记得洗手', 'Remember to wash your hands'),
