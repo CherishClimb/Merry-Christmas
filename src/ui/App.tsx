@@ -37,8 +37,7 @@ function Home({ onMode, onSetup, onSound, onOnline, local, setLocal }: { onOnlin
       {local && <>{resume && <Btn v={['继续派对', 'Resume the party']} kind="gold" className="big" icon={Ico.play} onClick={() => { send({ t: 'mode', mode: resume }); const r = st.sessions[resume].round; send({ t: 'go', screen: r ? (r.finished ? 'results' : 'play') : 'menu' }); }} />}
       <Btn v={['圣诞大冒险', 'Christmas Adventure']} kind={resume ? 'red' : 'gold'} className="big" onClick={() => a.gems.length || a.ledger.length || a.round ? setAgain(true) : onMode('adventure')} />
       <div className="row"><Btn v={['快速游戏', 'Quick Play']} kind="red" onClick={() => onMode('quick')} /><Btn v={['我们的家人', 'Our family']} onClick={onSetup} /></div></>}
-      {pwa.update && <button type="button" className="toast" onClick={pwa.apply}><T v={['有新版本，点这里更新（分数会保留）', 'New version ready. Tap to update, scores are kept']} /></button>}
-      {pwa.offline && !pwa.update && <p className="toast" role="status"><T v={['已可离线游玩', 'Ready to play offline']} /></p>}
+      {pwa.offline && <p className="toast" role="status"><T v={['已可离线游玩', 'Ready to play offline']} /></p>}
     </div>
     {again && <Confirm title={['开始新的冒险？', 'Start a new adventure?']} text={['上一次冒险的星星和宝石会清空。想接着玩，请按「继续派对」。', 'Stars and gems from the last adventure will be cleared. To carry on, choose Resume the party.']} yes={['新的冒险', 'New adventure']} onNo={() => setAgain(false)} onYes={() => { setAgain(false); send({ t: 'newSession', mode: 'adventure' }); onMode('adventure'); }} />}
   </main>;

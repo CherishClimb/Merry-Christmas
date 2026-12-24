@@ -2,8 +2,8 @@ import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, onAuthStateChanged, signInAnonymously, type Auth } from 'firebase/auth';
 import { connectDatabaseEmulator, get, getDatabase, onDisconnect, onValue, ref, remove, runTransaction, serverTimestamp, set, update, type Database } from 'firebase/database';
 import { audio } from '../audio/engine';
-import { CONFIG, EMULATOR, remember, saved } from './config';
-import { advance, at, checkSettings, correct, due, endRound, finish, heard, linger, list, lobby, norm, pause, plan, resume, start, strip, DEFAULTS, VILLAGES, PATIENCE, REPLAYS, TEAMS, audioOf, type Game, type Marks, type Planned, type Presence, type Screen, type Settings, type Team, type Unit, type Units } from './logic';
+import { CONFIG, EMULATOR, played, remember, rememberPlayed, saved } from './config';
+import { advance, at, checkSettings, correct, due, endRound, finish, heard, linger, list, lobby, norm, pause, plan, resume, spend, start, strip, DEFAULTS, VILLAGES, PATIENCE, REPLAYS, TEAMS, audioOf, type Game, type Marks, type Planned, type Presence, type Screen, type Settings, type Team, type Unit, type Units } from './logic';
 
 export type Fail = 'offline' | 'none' | 'full' | 'setup' | 'unknown';
 export class NetError extends Error { constructor(readonly kind: Fail) { super(kind); } }
@@ -179,9 +179,9 @@ export class Room {
   /** Plans the round once. A phone that takes over later finds the same questions. */
   private async planned(g: Game): Promise<Planned[]> {
     const key = this.planKey(g), have = this.secret?.plan?.[key]; if (have) return Object.values(have);
-    const p = plan(g.order[g.gi]!, g.settings, this.secret?.used ?? {}, Math.random, this.units);
+    const used = { ...played(), ...this.secret?.used }, p = plan(g.order[g.gi]!, g.settings, used, Math.random, this.units);
     const t = await runTransaction(this.ref(`secret/plan/${key}`), (cur: Planned[] | null) => cur ?? strip(p.qs)); const qs = Object.values(t.snapshot.val() as Planned[]);
-    await update(this.ref('secret/used'), Object.fromEntries(p.ids.map(id => [id, true]))); return qs;
+    const change = spend(p.ids, used); rememberPlayed({ ...this.secret?.used as Record<string, true>, ...change }); await update(this.ref('secret/used'), change); return qs;
   }
   private async run() {
     const g = this.game; if (this.busy || !g || !this.secret) return;

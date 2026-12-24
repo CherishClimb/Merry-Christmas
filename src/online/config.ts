@@ -15,6 +15,10 @@ export interface Saved { code?: string; active?: boolean; tv?: boolean; screen?:
 export interface Profile { name: string; avatar: string; deco?: 'santa' | 'antlers' | 'elf'; photo?: string; team: 'snow' | 'star' | ''; child?: { name: string; avatar: string; deco?: 'santa' | 'antlers' | 'elf'; photo?: string; age?: 'little' | 'explorer' | 'family' } }
 export const saved = (): Saved => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Saved; } catch { return {}; } };
 export const remember = (s: Partial<Saved>) => { try { localStorage.setItem(KEY, JSON.stringify({ ...saved(), ...s, at: Date.now() })); } catch { /* private mode */ } };
+const PLAYED = 'unicorn-online:played';
+/** Questions this phone has already hosted, in any room, so that a new room does not start again with the same ones. */
+export const played = (): Record<string, boolean> => { try { return JSON.parse(localStorage.getItem(PLAYED) ?? '{}') as Record<string, boolean>; } catch { return {}; } };
+export const rememberPlayed = (change: Record<string, true | null>) => { try { localStorage.setItem(PLAYED, JSON.stringify(Object.fromEntries(Object.entries({ ...played(), ...change }).filter(([, v]) => v)))); } catch { /* private mode */ } };
 /** A room this phone was in within the last day. */
 export const lastRoom = () => { const s = saved(); return s.code && Date.now() - (s.at ?? 0) < 86_400_000 ? s : null; };
 export const roomInLink = () => /[?&#]room=(\d{6})/.exec(location.search + location.hash)?.[1] ?? null;

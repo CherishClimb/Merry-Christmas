@@ -11,8 +11,9 @@ import { Crystal, Replay, SoundAnswer } from './Sound';
 import { Badge, Face, Families, Pair, Ranking } from './Boards';
 import { TITLES } from './content';
 import { Category, HowToVote, VoteRules } from './HowToVote';
-import { NAMES, TEAMS, byTick, candidates, label, list, people, shuffle, tick, treasures, voters, SUSPENSE, type Game, type Question } from './logic';
+import { NAMES, TEAMS, byTick, candidates, label, list, people, shuffle, tick, treasures, voters, SUSPENSE, MAP, type Game, type Question } from './logic';
 import type { Room } from './net';
+import { Trail } from './Trail';
 import { VName, useNames } from './Village';
 
 export const MEMORY_MS = 6000;
@@ -120,11 +121,12 @@ export function Stage({ room, shared, onMenu, onBoard }: { room: Room; shared: b
   const beat = g.paused ? '' : g.phase === 'ask' && before ? `c${Math.ceil((g.starts - now) / 1000)}` : (g.phase === 'ask' || (g.phase === 'intro' && s <= 3)) && s <= 5 && s > 0 ? `t${s}` : '';
   useEffect(() => { if (beat && shared && !(g.q?.game === 'sound' && beat[0] === 't')) audio.fx('tick'); }, [beat]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (g.phase === 'ask' && !before && shared && g.q?.game !== 'sound') audio.fx('go'); }, [g.seq, before]); // eslint-disable-line react-hooks/exhaustive-deps
-  const next = () => { setBusy(true); void room.host.next().finally(() => setBusy(false)); }, lead = Math.min(3, Math.ceil((g.starts - now) / 1000));
+  const next = () => { setBusy(true); void room.host.next().finally(() => setBusy(false)); }, lead = Math.min(3, Math.ceil((g.starts - now) / 1000)), map = g.phase === 'intro' && now < g.starts + MAP;
   return <main className={`screen play online-play p-${g.phase}`}>
     <header className="top"><IconBtn label={['菜单', 'Menu']} onClick={onMenu}>{Ico.menu}</IconBtn>{g.phase !== 'intro' && <IconBtn className="inforules" label={['游戏规则', 'Rules']} onClick={() => setRules(true)}>{Ico.info}</IconBtn>}<div className="prog"><T row v={info.name} />{g.qi >= 0 && <><div className="bar"><i style={{ width: `${(g.qi + (g.phase === 'reveal' ? 1 : .5)) / g.qn * 100}%` }} /></div><b>{g.qi + 1} / {g.qn}</b></>}</div>{(g.phase === 'ask' || g.phase === 'vote') && !before ? <Ring left={left} total={(g.ends ?? 0) - g.starts} /> : g.phase === 'reveal' && g.q?.game === 'china' && now < g.starts + SUSPENSE ? <span className="iconbtn ghosted" /> : <IconBtn label={['排行榜', 'Leaderboard']} onClick={onBoard}>{Ico.cup}</IconBtn>}</header>
-    {g.phase === 'intro' && info.id === 'likely' && <HowToVote key={g.seq} room={room} />}
-    {g.phase === 'intro' && info.id !== 'likely' && <div className="intro-in"><div className="introart"><Unicorn mood="excited" /><Gem game={info.id} /></div><div className="introtext"><h1 className="fest"><T de={german(info.id)} v={info.name} /></h1>{info.id === 'china' && <Teaser />}<section className="paper rules"><ol>{RULES[info.id].map((r, i) => <li key={i}><i>{i + 1}</i><T v={r} /></li>)}</ol></section><p className="fest starting"><T row v={s > 3 ? [`第 ${g.gi + 1} / ${g.order.length} 局`, `Game ${g.gi + 1} of ${g.order.length}`] : ['准备好……', 'Get ready…']} /></p></div></div>}
+    {map && <Trail g={g} />}
+    {g.phase === 'intro' && !map && info.id === 'likely' && <HowToVote key={g.seq} room={room} />}
+    {g.phase === 'intro' && !map && info.id !== 'likely' && <div className="intro-in"><div className="introart"><Unicorn mood="excited" /><Gem game={info.id} /></div><div className="introtext"><h1 className="fest"><T de={german(info.id)} v={info.name} /></h1>{info.id === 'china' && <Teaser />}<section className="paper rules"><ol>{RULES[info.id].map((r, i) => <li key={i}><i>{i + 1}</i><T v={r} /></li>)}</ol></section><p className="fest starting"><T row v={s > 3 ? [`第 ${g.gi + 1} / ${g.order.length} 局`, `Game ${g.gi + 1} of ${g.order.length}`] : ['准备好……', 'Get ready…']} /></p></div></div>}
     {g.phase === 'ask' && before && <div className="ask online"><div className="getready"><p className="fest"><T v={[`第 ${g.qi + 1} 题`, `Question ${g.qi + 1}`]} /></p><div key={lead} className="count">{lead}</div><Host mood="waiting" /></div></div>}
     {g.phase === 'ask' && !before && <Ask key={g.seq} room={room} g={g} q={g.q!} now={now} />}
     {g.phase === 'vote' && <Vote key={g.seq} room={room} g={g} />}

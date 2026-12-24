@@ -11,11 +11,12 @@ import { remember } from './config';
 import { Finale } from './Finale';
 import { Category } from './HowToVote';
 import { Qr, inviteLink } from './Lobby';
-import { NAMES, TEAMS, byTick, candidates, label, list, people, treasures, voters, type Game } from './logic';
+import { MAP, NAMES, TEAMS, byTick, candidates, label, list, people, treasures, voters, type Game } from './logic';
 import type { Room } from './net';
 import { Lands, Riddle } from './China';
 import { Crystal, ScreenSound, SoundBox, useSoundReady } from './Sound';
 import { Answered, Clue, MEMORY_MS, Options, RULES, Reveal, Ring, Teaser, german, useNow } from './Stage';
+import { Trail } from './Trail';
 import { Names, VName, Village } from './Village';
 
 /** Everything is laid out on one fixed canvas and scaled up, so a television shows the same picture at any resolution. */
@@ -65,7 +66,8 @@ export function Tv({ room, onExit }: { room: Room; onExit: () => void }) {
     <main className="tv-main">
       {message ? <section className="paper confirm"><h2><T v={message} /></h2>{room.closed && <Btn v={['返回首页', 'Home']} kind="gold" onClick={leave} />}</section> : g && <>
         {phase === 'lobby' && <Waiting room={room} onSound={() => setPlace(true)} />}
-        {phase === 'intro' && <div className="tv-intro"><div className="introart"><Unicorn mood="excited" /><Gem game={id} /></div><div><h1 className="fest"><T de={german(id)} v={NAMES[id]} /></h1>{id === 'china' && <Teaser />}<section className="paper rules"><ol>{RULES[id].map((r, i) => <li key={i}><i>{i + 1}</i><T v={r} /></li>)}</ol></section></div></div>}
+        {phase === 'intro' && now < g.starts + MAP && <Trail g={g} wide />}
+        {phase === 'intro' && now >= g.starts + MAP && <div className="tv-intro"><div className="introart"><Unicorn mood="excited" /><Gem game={id} /></div><div><h1 className="fest"><T de={german(id)} v={NAMES[id]} /></h1>{id === 'china' && <Teaser />}<section className="paper rules"><ol>{RULES[id].map((r, i) => <li key={i}><i>{i + 1}</i><T v={r} /></li>)}</ol></section></div></div>}
         {phase === 'ask' && before && <div className="getready"><p className="fest"><T v={[`第 ${g.qi + 1} 题`, `Question ${g.qi + 1}`]} /></p><div key={Math.ceil((g.starts - now) / 1000)} className="count">{Math.min(3, Math.ceil((g.starts - now) / 1000))}</div></div>}
         {phase === 'ask' && !before && <Asking key={g.seq} room={room} g={g} now={now} />}
         {phase === 'vote' && <Showing room={room} g={g} />}

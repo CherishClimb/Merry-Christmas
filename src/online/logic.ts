@@ -48,18 +48,23 @@ export type Marks = Record<string, string>;
 
 export const DEFAULTS: Settings = {
   n: { sound: 8, riddle: 10, says: 6, hunt: 5, likely: 8, china: 8 }, t: { sound: 20, riddle: 30, says: 30, hunt: 60, likely: 30, china: 20 },
-  order: ['sound', 'riddle', 'says', 'china', 'hunt', 'likely'], auto: true, music: true, sfx: true, creative: true,
+  order: ['sound', 'says', 'china', 'hunt', 'likely'], auto: true, music: true, sfx: true, creative: true,
 };
+/** Taken out of the party for now: too easy with four answers to choose from. The questions stay in content.ts. */
+export const HIDDEN: PartyGame[] = ['riddle'];
+const shown = (order: PartyGame[]) => { const o = order.filter(x => !HIDDEN.includes(x)); return o.length ? o : DEFAULTS.order; };
 /** Names used online, where riddles become a picture quiz and the hunt spans two homes. */
 export const NAMES: Record<PartyGame, Bi> = { sound: ['魔法声音猜猜猜', 'Was hörst du?'], riddle: ['圣诞脑洞大挑战', 'Christmas Quiz'], says: ['独角兽说', 'Unicorn Says'], hunt: ['跨城圣诞寻宝', 'Christmas Treasure Hunt'], likely: ['谁最有可能', "Who's Most Likely To"], china: ['中国还是德国？', 'China oder Deutschland?'] };
 /** China oder Deutschland: first everybody's choices, then the answer. */
 export const SUSPENSE = 3000, MORE = 10_000;
+/** Every game begins with the map, then its rules. */
+export const MAP = 4500;
 export const LEAD = 4000, GRACE = 2000, VOTE = 45, CREATIVE_BONUS = 50;
-const HOLD: Record<PartyGame, number> = { sound: 11, riddle: 12, says: 10, hunt: 11, likely: 15, china: 13 }, INTRO = 12, RULES_SECS = 120, BOARD = 24;
+const HOLD: Record<PartyGame, number> = { sound: 11, riddle: 12, says: 10, hunt: 11, likely: 15, china: 13 }, INTRO = 16, RULES_SECS = 120, BOARD = 24;
 
 export const lobby = (settings: Settings = DEFAULTS, run = 1): Game => ({ phase: 'lobby', run, settings, order: settings.order, gi: 0, qi: -1, qn: 0, seq: 'lobby', starts: 0, ends: null, paused: null, q: null, res: null, led: {}, stars: {} });
 /** The database drops empty objects and nulls; put them back. */
-export const norm = (g: Partial<Game> | null | undefined): Game | null => g?.phase && g.settings ? { ...lobby(), ...g, settings: { ...DEFAULTS, ...g.settings, n: { ...DEFAULTS.n, ...g.settings.n }, t: { ...DEFAULTS.t, ...g.settings.t } }, order: g.order ?? DEFAULTS.order, ends: g.ends ?? null, paused: g.paused ?? null, q: g.q ?? null, res: g.res ?? null, led: g.led ?? {}, stars: g.stars ?? {} } as Game : null;
+export const norm = (g: Partial<Game> | null | undefined): Game | null => g?.phase && g.settings ? { ...lobby(), ...g, settings: { ...DEFAULTS, ...g.settings, order: shown(g.settings.order ?? DEFAULTS.order), n: { ...DEFAULTS.n, ...g.settings.n }, t: { ...DEFAULTS.t, ...g.settings.t } }, order: g.order ?? DEFAULTS.order, ends: g.ends ?? null, paused: g.paused ?? null, q: g.q ?? null, res: g.res ?? null, led: g.led ?? {}, stars: g.stars ?? {} } as Game : null;
 export const strip = <X,>(x: X): X => JSON.parse(JSON.stringify(x)) as X;
 
 export const list = (units: Units) => Object.values(units).filter(u => u?.name).sort((a, b) => a.n - b.n || (a.id < b.id ? -1 : 1));
@@ -150,6 +155,16 @@ export function plan(game: PartyGame, s: Settings, used: Record<string, boolean>
   }
 }
 
+/** Questions that are drawn from together, by the names they are remembered under. */
+const PILES: string[][] = [SOUND_BANK.map(x => `sound_${x.id}`), FACTS.map(x => `china_${x.id}`), HUNT.map(x => `hunt_${x.id}`), CLASSIC.map(x => `says_${x.id}`), PERFORM.map(x => `perform_${x.id}`), LIKELY.map(x => `likely_${x.id}`), ...(['adults', 'kids', 'decide'] as Cat[]).map(c => VOTES.filter(x => x.cat === c).map(x => `likely_${x.id}`)), ...[1, 2, 3].map(t => QUIZ.filter(x => x.tier === t).map(x => `riddle_${x.id}`))];
+/** What to remember after a draw. Once a pile has been played through (an old question came up), it starts again with only this draw used. */
+export function spend(ids: string[], used: Record<string, boolean>): Record<string, true | null> {
+  const out: Record<string, true | null> = {};
+  for (const pile of PILES) if (ids.some(id => used[id] && pile.includes(id))) for (const id of pile) if (used[id]) out[id] = null;
+  for (const id of ids) out[id] = true;
+  return out;
+}
+
 // ---- moving through the party ---------------------------------------------
 export interface Ctx { now: number; units: Units; online: Set<string>; plan: Planned[]; answers: Marks; votes: Marks; done: Marks }
 export const at = (g: Game) => `${g.phase}:${g.seq}:${g.gi}`;
@@ -215,7 +230,7 @@ export const endRound = (g: Game, now: number) => ['intro', 'ask', 'vote', 'reve
 export function due(g: Game, c: { now: number; units: Units; online: Set<string>; done: Marks; voted: Marks }): boolean {
   if (g.paused || g.phase === 'lobby' || g.phase === 'ceremony') return false;
   const early = (xs: Unit[], marks: Marks) => { const on = xs.filter(u => c.online.has(u.id)); return on.length > 0 && on.every(u => marks[u.id]); };
-  if (g.phase === 'intro' && g.order[g.gi] === 'likely' && c.now > g.starts + 4000) { const on = list(c.units).filter(u => c.online.has(u.id)); if (on.length && on.every(u => u.ready)) return true; }
+  if (g.phase === 'intro' && g.order[g.gi] === 'likely' && c.now > g.starts + MAP + 1500) { const on = list(c.units).filter(u => c.online.has(u.id)); if (on.length && on.every(u => u.ready)) return true; }
   if (g.phase === 'ask' && c.now > g.starts + 1200 && early(list(c.units), c.done)) return true;
   if (g.phase === 'vote' && c.now > g.starts + 1200 && early(voters(c.units, treasures(g.res?.picks ?? {}, c.done)), c.voted)) return true;
   return g.ends !== null && c.now >= g.ends + (g.phase === 'ask' || g.phase === 'vote' ? GRACE : 0);
@@ -248,5 +263,5 @@ export const glow = (score: number, g: Game, units: Units) => { const n = g.orde
 
 export function checkSettings(s: Settings): Settings {
   const cl = (v: number, a: number, b: number) => Math.min(b, Math.max(a, Math.round(v) || a)), order = [...new Set(s.order)].filter(g => g in DEFAULTS.n);
-  return { ...s, order: order.length ? order : DEFAULTS.order, n: Object.fromEntries(Object.entries(s.n).map(([k, v]) => [k, cl(v, 1, 20)])) as Settings['n'], t: Object.fromEntries(Object.entries(s.t).map(([k, v]) => [k, cl(v, 10, 120)])) as Settings['t'] };
+  return { ...s, order: shown(order), n: Object.fromEntries(Object.entries(s.n).map(([k, v]) => [k, cl(v, 1, 20)])) as Settings['n'], t: Object.fromEntries(Object.entries(s.t).map(([k, v]) => [k, cl(v, 10, 120)])) as Settings['t'] };
 }

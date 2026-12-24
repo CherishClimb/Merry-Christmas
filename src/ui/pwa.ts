@@ -2,12 +2,14 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useEffect, useState } from 'react';
 
 /**
- * A new version waits in the background and is only applied when the host taps
- * the notice on the welcome screen, so an update can never interrupt a game.
+ * New versions install themselves (see public/refresh.js). A phone that comes back
+ * to the welcome screen also looks for one; nothing is checked during a game.
  */
 export function usePwa() {
-  const { offlineReady: [offline], needRefresh: [update], updateServiceWorker } = useRegisterSW();
+  const [reg, setReg] = useState<ServiceWorkerRegistration>();
+  const { offlineReady: [offline] } = useRegisterSW({ onRegisteredSW: (_, r) => setReg(r) });
   const [show, setShow] = useState(true);
   useEffect(() => { if (!offline) return; const id = setTimeout(() => setShow(false), 6000); return () => clearTimeout(id); }, [offline]);
-  return { offline: offline && show, update, apply: () => { void updateServiceWorker(true); } };
+  useEffect(() => { if (!reg) return; const look = () => { if (!document.hidden) reg.update().catch(() => {}); }; document.addEventListener('visibilitychange', look); return () => document.removeEventListener('visibilitychange', look); }, [reg]);
+  return { offline: offline && show };
 }

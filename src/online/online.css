@@ -144,3 +144,6 @@ img.avimg { overflow: hidden; } .member .tags { margin-top: 5px; } .paper .sound
 .burst-top .unicorn:is(.u-fly, .u-glide), .finale > .unicorn:is(.u-fly, .u-glide) { width: min(62vw, 330px); } .burst-top .unicorn:is(.u-fly, .u-glide) { width: 190px; }
 @media (orientation: landscape) and (max-height: 560px) { .finale > .unicorn:is(.u-fly, .u-glide) { width: 200px; } .introart { width: 40vw; } }
 .fireworks, .sleigh { opacity: .8; }
+/* the map between two games */
+.partymap { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; } .partymap h1 { font-size: 25px; text-align: center; } .partymap .trail { margin: 44px 0 40px; } .partymap .walker { animation: flyon 2.4s .5s cubic-bezier(.45,.05,.3,1) backwards; } @keyframes flyon { from { left: var(--x0); top: var(--y0); } }
+.tv-main > .partymap { height: 100%; } .tv .partymap h1 { font-size: 44px; } .tv .partymap .trail { width: 1180px; margin: 10px 0 20px; } .tv .partymap .hint { font-size: 22px; } .tv .partymap .node { width: 240px; margin: -52px 0 0 -120px; } .tv .partymap .node .gem { width: 104px; height: 104px; } .tv .partymap .node .label { font-size: 21px; } .tv .partymap .node .tick { right: 62px; } .tv .partymap .walker { width: 170px; height: 150px; }

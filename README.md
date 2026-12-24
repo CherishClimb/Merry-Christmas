@@ -68,7 +68,7 @@ The web configuration is public by design; the rules protect the data. Never add
 ### How it works
 
 - Every phone signs in anonymously and listens to one room. The host's phone runs the game (`src/online/net.ts`): it closes each question once every phone has answered or time is up, scores it once in a transaction and publishes the result. If it disappears, another connected phone takes over in about 15 seconds, and the organiser's phone takes the role back when it returns.
-- An adult and a child answer together on one phone and each earn the points. All six games work the same way: every phone answers for its own people. In Unicorn Says and Treasure Hunt that means a yes or no for each person; an adult also chooses for the child.
+- An adult and a child answer together on one phone and each earn the points. All five games work the same way: every phone answers for its own people. In Unicorn Says and Treasure Hunt that means a yes or no for each person; an adult also chooses for the child.
 - Most Likely To: one secret vote per phone, 100 points for each person on a phone that matched the top choice. A family's score is always the sum of its people. Categories (everyone, adults, kids, kids decide) are skipped when there are not enough people for them.
 - Every right answer is worth 100 points per person. The only extra is 50 for the most creative treasure, and that vote can be switched off.
 - A phone that drops out for less than 13 seconds is still waited for. Only the host can end a question early, in the room menu and after a confirmation.

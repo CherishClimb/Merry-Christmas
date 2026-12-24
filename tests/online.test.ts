@@ -10,7 +10,7 @@ import { SOUND_BANK } from '../src/online/soundbank';
 import { SOUND_FILE, SOUND_GAIN } from '../src/data/sounds';
 import { hasPicture } from '../src/art/Pictures';
 import { honours } from '../src/online/Finale';
-import { DEFAULTS, PATIENCE, heard, advance, candidates, cats, checkSettings, correct, due, endRound, glow, lobby, norm, pause, people, places, plan, resume, score, start, strip, tally, voters, tick, treasures, audioOf, linger, pickFacts, pickSounds, SUSPENSE, type Ctx, type Game, type Planned, type Units } from '../src/online/logic';
+import { spend, DEFAULTS, PATIENCE, heard, advance, candidates, cats, checkSettings, correct, due, endRound, glow, lobby, norm, pause, people, places, plan, resume, score, start, strip, tally, voters, tick, treasures, audioOf, linger, pickFacts, pickSounds, SUSPENSE, type Ctx, type Game, type Planned, type Units } from '../src/online/logic';
 
 const rng = (seed = 7) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const kid = (name: string) => ({ name, avatar: 'babyunicorn', age: 'little' as const });
@@ -36,6 +36,17 @@ describe('configuration', () => {
 describe('planning', () => {
   it('quiz mixes 40/40/20, opens easy, spreads the right answer', () => { const { qs } = plan('riddle', DEFAULTS, {}, rng()); expect([1, 2, 3].map(t => qs.filter(q => q.tier === t).length)).toEqual([4, 4, 2]); expect(qs[0]!.tier).toBe(1); for (const q of qs) { expect(q.points).toBe(100); expect('ABCD').toContain(q.answer); } const all = Array.from({ length: 30 }, (_, i) => plan('sound', DEFAULTS, {}, rng(i + 1)).qs.map(q => q.answer)).flat(); expect(new Set(all).size).toBe(4); });
   it('sound answers match the clip', () => { const { qs, ids } = plan('sound', { ...DEFAULTS, n: { ...DEFAULTS.n, sound: 20 } }, {}, rng(3)); qs.forEach((q, i) => { const x = SOUND_BANK.find(x => `sound_${x.id}` === ids[i])!; expect(q.opts!.length).toBe(4); expect(q.opts!.find(o => o.k === q.answer)!.t).toEqual(x.opts[0].t); expect(SOUNDS[q.clip!]!.id).toBe(x.clip); }); });
+  it('plays every bank through before repeating, again and again', () => {
+    for (const [game, size, prefix] of [['sound', 24, 'sound_'], ['china', 40, 'china_'], ['hunt', 55, 'hunt_'], ['says', 24, 'perform_']] as const) {
+      const r = rng(9), used: Record<string, boolean> = {}, counts: Record<string, number> = {};
+      for (let round = 0; round < 40; round++) {
+        const { ids } = plan(game, DEFAULTS, used, r, U), mine = ids.filter(x => x.startsWith(prefix)); expect(new Set(mine).size).toBe(mine.length);
+        const left = size - Object.keys(used).filter(k => k.startsWith(prefix)).length, again = mine.filter(x => used[x]).length; expect(again, `${game} round ${round}`).toBe(Math.max(0, mine.length - left));
+        for (const [k, v] of Object.entries(spend(ids, used))) if (v) used[k] = true; else delete used[k]; for (const x of mine) counts[x] = (counts[x] ?? 0) + 1;
+      }
+      expect(Object.keys(counts).length).toBe(size);
+    }
+  });
   it('does not repeat until everything was used', () => { const used: Record<string, boolean> = {}, r = rng(5), s = { ...DEFAULTS, n: { ...DEFAULTS.n, hunt: 20 } }, seen: string[] = []; for (let i = 0; i < 2; i++) { const { ids } = plan('hunt', s, used, r); ids.forEach(x => { used[x] = true; }); seen.push(...ids); } expect(new Set(seen).size).toBe(40); });
   it('Unicorn Says alternates and always has a trick', () => { for (let i = 1; i < 20; i++) { const { qs } = plan('says', DEFAULTS, {}, rng(i)); expect(qs.map(q => q.family)).toEqual([false, true, false, true, false, true]); expect(qs.some(q => !q.valid)).toBe(true); expect(qs[0]!.valid).toBe(true); expect(qs[1]!.secs).toBe(60); } });
 });
@@ -80,9 +91,10 @@ describe('flow', () => {
   it('plays a whole party to the ceremony, surviving the database round trip', () => {
     let g = start(lobby(), 0), now = 0; const r = rng(11), plans: Record<number, Planned[]> = {}, seen: string[] = []; let steps = 0;
     while (g.phase !== 'ceremony' && steps++ < 500) { now += 60000; plans[g.gi] ??= plan(g.order[g.gi]!, g.settings, {}, r).qs; const q = g.q, val = q?.opts || q?.game === 'china' ? plans[g.gi]![g.qi]!.answer! : q?.game === 'likely' ? 'b_c' : 'ac'; g = norm(strip(advance(g, ctx({ now, plan: plans[g.gi]!, answers: { a: val, b: val, d: val }, done: { a: 'yes', b: 'yes', d: 'yes' } }))))!; seen.push(g.phase); }
-    expect(seen.filter(x => x === 'reveal').length).toBe(45); expect(seen.filter(x => x === 'board').length).toBe(6); expect(Object.keys(g.led).length).toBe(45); const t = tally(g, U); expect(t.one.a_c!.total).toBe(4500); expect(t.one.a_a!.total).toBe(t.one.a_c!.total); expect(t.fam.snow.total).toBe(people(U).filter(p => p.team === 'snow').reduce((n, p) => n + t.one[p.id]!.total, 0));
+    expect(seen.filter(x => x === 'reveal').length).toBe(35); expect(seen.filter(x => x === 'board').length).toBe(5); expect(Object.keys(g.led).length).toBe(35); const t = tally(g, U); expect(t.one.a_c!.total).toBe(3500); expect(t.one.a_a!.total).toBe(t.one.a_c!.total); expect(t.fam.snow.total).toBe(people(U).filter(p => p.team === 'snow').reduce((n, p) => n + t.one[p.id]!.total, 0));
   });
   it('ending a question counts the answers given, ending a round keeps the points', () => { const [g, p] = asking({ answer: 'A' }); const s = advance(g, ctx({ plan: p, answers: { a: 'A' } })); expect(s.phase).toBe('reveal'); expect(s.led[g.seq]!.p).toEqual({ a_a: 100, a_c: 100 }); expect(endRound({ ...g, led: { x: { g: 'sound', gi: 0, p: { a: 100 } } } }, 5).led.x).toBeTruthy(); });
+  it('the quiz is out of the party, even in a room made before', () => { expect(DEFAULTS.order).toEqual(['sound', 'says', 'china', 'hunt', 'likely']); const old = { ...lobby(), settings: { ...DEFAULTS, order: ['riddle', 'sound', 'hunt'] as typeof DEFAULTS.order } }; expect(start(norm(old)!, 0).order).toEqual(['sound', 'hunt']); expect(checkSettings({ ...DEFAULTS, order: ['riddle'] }).order).toEqual(DEFAULTS.order); });
   it('ten people from six phones, decorations grow, settings are clamped', () => { expect(people(U).length).toBe(10); expect([0, 100, 99999].map(x => glow(x, lobby(), U))).toEqual([0, 1, 5]); expect(checkSettings({ ...DEFAULTS, n: { ...DEFAULTS.n, sound: 999 }, order: [] }).n.sound).toBe(20); });
 });
 

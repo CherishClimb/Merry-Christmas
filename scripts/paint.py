@@ -124,12 +124,18 @@ def riders():
         a = cutout(n); a = np.where(a < .03, 0, a); big = cv2.connectedComponentsWithStats((a > .3).astype(np.uint8)); keep = big[1] == 1 + np.argmax(big[2][1:, 4]); a = a * cv2.dilate(keep.astype(np.uint8), np.ones((9, 9)))
         ys, xs = np.where(a > .1); rgb, a = glowing(n, clean_edge(story(n), a), a); x0, x1, y0, y1 = max(0, xs.min() - 8), xs.max() + 46, max(0, ys.min() - 26), ys.max() + 8; x = np.dstack([rgb, a])[y0:y1, x0:x1]
         w = 1100; save(f'uni-{name}', cv2.resize(x, (w, int(w * x.shape[0] / x.shape[1])), interpolation=cv2.INTER_AREA), 88)
+def alone():
+    """Story picture 4 without the girl's hair next to the horn: meadow instead."""
+    x = story(4); p = x[200:712, 600:1112]; L = lab(p); zone = np.zeros((512, 512), np.uint8); cv2.fillPoly(zone, [np.array([[0, 100], [84, 110], [104, 172], [135, 178], [172, 230], [190, 512], [0, 512]])], 1)
+    pale = cv2.morphologyEx(((L[..., 0] > 74) & (L[..., 2] < 34)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3))); keep = np.zeros((512, 512), np.uint8); keep[:235, 95:] = pale[:235, 95:]
+    m = (zone * (1 - keep)).astype(np.float32); s = session('lama'); names = [i.name for i in s.get_inputs()]; r = s.run(None, {names[0]: p[..., ::-1].transpose(2, 0, 1)[None].astype(np.float32), names[1]: m[None, None]})[0][0].transpose(1, 2, 0)[..., ::-1]; r = r / 255 if r.max() > 2 else r
+    f = cv2.GaussianBlur(m, (0, 0), 1)[..., None]; x = x.copy(); x[200:712, 600:1112] = p * (1 - f) + r * f; return x
 def portraits():
-    """Portraits from the two forest pictures inside a painted Christmas wreath."""
-    ring = wash(read(f'{drawn}/wreath-x.png'), 77, 1.3, calm=.9)
-    for n, name, cx, cy, r in ((1, 'near', 742, 262, 262), (4, 'rest', 872, 268, 268)):
-        x = story(n)[max(0, cy - r):cy + r, cx - r:cx + r]; x = cv2.resize(x, (520, 520), interpolation=cv2.INTER_CUBIC); c = np.zeros((640, 640, 4), np.float32); c[60:580, 60:580, :3] = x
-        gy, gx = np.mgrid[0:640, 0:640]; d = np.hypot(gx - 320, gy - 320) + noise(640, 640, 30, n) * 2.5; c[..., 3] = 1 - soft(226, 236, d); a = ring[..., 3:4]
+    """Half-length portraits (head, neck, chest) from the story pictures inside a painted Christmas wreath."""
+    ring = wash(read(f'{drawn}/wreath-x.png'), 77, 1.3, calm=.9); gy, gx = np.mgrid[0:640, 0:640]
+    for n, name, cx, cy, r in ((3, 'near', 1103, 452, 345), (4, 'rest', 985, 345, 545)):
+        k = 320 / r; x = cv2.warpAffine(alone() if n == 4 else story(n), np.float32([[k, 0, 320 - cx * k], [0, k, 320 - cy * k]]), (640, 640), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        d = np.hypot(gx - 320, gy - 320) + noise(640, 640, 30, n) * 2.5; c = np.dstack([x, 1 - soft(226, 236, d)]).astype(np.float32); a = ring[..., 3:4]
         alpha = a + c[..., 3:4] * (1 - a); rgb = (ring[..., :3] * a + c[..., :3] * c[..., 3:4] * (1 - a)) / np.maximum(alpha, 1e-3); save(f'uni-{name}', np.dstack([rgb, alpha]), 88)
 
 if __name__ == '__main__':
