@@ -11,10 +11,12 @@ export const TEST = EMULATOR || import.meta.env.VITE_TEST_ROOM === '1';
 export const CONFIG: FirebaseConfig | null = EMULATOR ? { apiKey: 'demo', databaseURL: 'http://127.0.0.1:9000?ns=demo-party-default-rtdb', projectId: 'demo-party' } : parseConfig(import.meta.env.VITE_FIREBASE_CONFIG as string | undefined);
 
 const KEY = 'unicorn-online:v1';
-export interface Saved { code?: string; active?: boolean; at?: number; profile?: Profile }
-export interface Profile { name: string; avatar: string; team: 'snow' | 'star' | ''; child?: { name: string; avatar: string; age?: 'little' | 'explorer' | 'family' } }
+export interface Saved { code?: string; active?: boolean; tv?: boolean; screen?: { team?: 'snow' | 'star' }; at?: number; profile?: Profile }
+export interface Profile { name: string; avatar: string; deco?: 'santa' | 'antlers' | 'elf'; photo?: string; team: 'snow' | 'star' | ''; child?: { name: string; avatar: string; deco?: 'santa' | 'antlers' | 'elf'; photo?: string; age?: 'little' | 'explorer' | 'family' } }
 export const saved = (): Saved => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Saved; } catch { return {}; } };
 export const remember = (s: Partial<Saved>) => { try { localStorage.setItem(KEY, JSON.stringify({ ...saved(), ...s, at: Date.now() })); } catch { /* private mode */ } };
 /** A room this phone was in within the last day. */
 export const lastRoom = () => { const s = saved(); return s.code && Date.now() - (s.at ?? 0) < 86_400_000 ? s : null; };
 export const roomInLink = () => /[?&#]room=(\d{6})/.exec(location.search + location.hash)?.[1] ?? null;
+/** A link that opens this device as a big screen instead of a player. */
+export const tvInLink = () => /[?&#]tv=(\d{6})/.exec(location.search + location.hash)?.[1] ?? null;

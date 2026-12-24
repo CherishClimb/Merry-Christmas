@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import type { Bi, GameId } from '../data/types';
+import type { Bi, PartyGame } from '../data/types';
 import { GAME } from '../data/games';
 import { audio } from '../audio/engine';
 
-/** Bilingual text: Chinese above, English below (or side by side with `row`). */
-export const T = ({ v, row, className = '' }: { v: Bi; row?: boolean; className?: string }) => <span className={`t ${row ? 't-row' : ''} ${className}`}><span lang="zh-CN" className="zh">{v[0]}</span><span lang="en" className="en">{v[1]}</span></span>;
+/** Bilingual text: Chinese above, English below (or side by side with `row`). `de` marks the second language as German. */
+export const T = ({ v, row, de, className = '' }: { v: Bi; row?: boolean; de?: boolean; className?: string }) => <span className={`t ${row ? 't-row' : ''} ${className}`}><span lang="zh-CN" className="zh">{v[0]}</span><span lang={de ? 'de' : 'en'} className="en">{v[1]}</span></span>;
 export const join = (v: Bi) => `${v[0]} · ${v[1]}`;
 
 export function Btn({ v, kind = 'plain', icon, className = '', onClick, quiet, ...rest }: { v: Bi; kind?: 'gold' | 'red' | 'plain' | 'ghost'; icon?: ReactNode; quiet?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -33,9 +33,9 @@ export const Star = ({ className = '' }: { className?: string }) => <svg viewBox
 export const Crown = ({ className = '' }: { className?: string }) => <svg viewBox="0 0 48 34" className={`crown ${className}`} aria-hidden="true"><path d="M5 28 L2 9 14 17 24 3 34 17 46 9 43 28z" fill="#ffd25e" stroke="#b8741a" strokeWidth="2" strokeLinejoin="round" /><path d="M5 28h38v4H5z" fill="#e8a52e" stroke="#b8741a" strokeWidth="1.6" /><circle cx="24" cy="21" r="3.4" fill="#e8394f" /><circle cx="13" cy="23" r="2.3" fill="#59b0ee" /><circle cx="35" cy="23" r="2.3" fill="#59b0ee" />{[[2, 9], [24, 3], [46, 9]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.6" fill="#fff4c4" stroke="#b8741a" />)}</svg>;
 
 /** Magical gemstone; `off` draws the empty golden setting. */
-export function Gem({ game, off, className = '' }: { game: GameId; off?: boolean; className?: string }) {
-  const [a, b, c] = GAME[game].gemColor;
-  const shape = ['M50 14 L82 34 82 68 50 88 18 68 18 34z', 'M50 12 L84 40 68 86 32 86 16 40z', 'M30 16 H70 L86 34 V68 L70 86 H30 L14 68 V34z', 'M50 10 L88 50 50 90 12 50z', 'M50 88 C14 62 10 44 16 30 C24 14 42 16 50 32 C58 16 76 14 84 30 C90 44 86 62 50 88z'][['sound', 'riddle', 'says', 'hunt', 'likely'].indexOf(game)]!;
+export function Gem({ game, off, className = '' }: { game: PartyGame; off?: boolean; className?: string }) {
+  const [a, b, c] = game === 'china' ? ['#ffe3cf', '#ff8a4c', '#b3400f'] as const : GAME[game].gemColor;
+  const shape = ['M50 14 L82 34 82 68 50 88 18 68 18 34z', 'M50 12 L84 40 68 86 32 86 16 40z', 'M30 16 H70 L86 34 V68 L70 86 H30 L14 68 V34z', 'M50 10 L88 50 50 90 12 50z', 'M50 88 C14 62 10 44 16 30 C24 14 42 16 50 32 C58 16 76 14 84 30 C90 44 86 62 50 88z', 'M50 9 L62 24 81 19 79 39 95 50 79 61 81 81 62 76 50 91 38 76 19 81 21 61 5 50 21 39 19 19 38 24z'][['sound', 'riddle', 'says', 'hunt', 'likely', 'china'].indexOf(game)]!;
   return <svg viewBox="0 0 100 100" className={`gem ${off ? 'gem-off' : ''} ${className}`} aria-hidden="true">
     <path d={shape} fill={off ? '#2b2350' : b} stroke={off ? '#e8bd6a' : '#fff3c9'} strokeWidth={off ? 4 : 5} strokeLinejoin="round" strokeDasharray={off ? '7 6' : undefined} opacity={off ? .75 : 1} />
     {!off && <g><g transform="translate(50 50) scale(.62) translate(-50 -50)"><path d={shape} fill={a} opacity=".55" /></g><path d="M50 50 L18 68 50 90 82 68z" fill={c} opacity=".45" /><path d="M50 50 L18 34 50 14z" fill="#fff" opacity=".5" /><path d="M72 22 l2.4 7 7 2.4 -7 2.4 -2.4 7 -2.4 -7 -7 -2.4 7 -2.4z" fill="#fff" /></g>}

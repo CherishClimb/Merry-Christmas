@@ -1,6 +1,6 @@
 import type { SoundItem } from './types';
 
-/** Audio lives in public/sounds/<id>.mp3 - sources are listed in public/sounds/CREDITS.md */
+/** Audio lives in public/sounds under neutral names (see SOUND_FILE), sources are listed in public/sounds/CREDITS.md */
 const s = (id: string, zh: string, en: string, hz: string, he: string, art = id): SoundItem =>
   ({ id, answer: [zh, en], hint: [hz, he], art });
 
@@ -42,3 +42,8 @@ export const SOUNDS: SoundItem[] = [
   s('applause', '鼓掌', 'Applause', '表演结束时', 'At the end of a great show'),
   s('alarm', '闹钟', 'An alarm clock', '还想再睡五分钟', 'Just five more minutes, please'),
 ];
+
+/** File names say nothing about the sound, so nobody can read the answer anywhere. The list is in public/sounds/CREDITS.md. */
+export const SOUND_FILE: Record<string, string> = { cat: 's05', dog: 's12', cow: 's19', pig: 's26', duck: 's33', horse: 's04', elephant: 's11', rooster: 's18', sheep: 's25', lion: 's32', bird: 's03', frog: 's10', sleighbells: 's17', churchbells: 's24', paper: 's31', present: 's02', doorbell: 's09', knock: 's16', carhorn: 's23', train: 's30', airplane: 's01', clock: 's08', rain: 's15', thunder: 's22', waves: 's29', toothbrush: 's36', sneeze: 's07', snore: 's14', laugh: 's21', fart: 's28', toilet: 's35', crunch: 's06', fire: 's13', fireworks: 's20', applause: 's27', alarm: 's34' };
+/** Evens out how loud the recordings feel (measured after ITU-R BS.1770, target -16 LUFS). */
+export const SOUND_GAIN: Record<string, number> = { cat: 0.95, dog: 0.94, cow: 0.92, pig: 0.91, duck: 0.99, horse: 0.94, elephant: 0.93, rooster: 0.93, sheep: 1.04, lion: 0.93, bird: 0.97, frog: 1.12, sleighbells: 1.01, churchbells: 0.97, paper: 1.26, present: 1.9, doorbell: 0.94, knock: 0.89, carhorn: 0.95, train: 0.95, airplane: 0.79, clock: 1.9, rain: 1.1, thunder: 0.93, waves: 0.94, toothbrush: 0.98, sneeze: 0.93, snore: 0.93, laugh: 0.94, fart: 1.22, toilet: 0.92, crunch: 1.55, fire: 0.82, fireworks: 0.93, applause: 1.04, alarm: 0.95 };

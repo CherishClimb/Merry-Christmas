@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { SOUNDS } from '../src/data/sounds';
+import { SOUNDS, SOUND_FILE } from '../src/data/sounds';
 import { RIDDLES } from '../src/data/riddles';
 import { ACTIONS } from '../src/data/actions';
 import { TREASURES } from '../src/data/treasures';
@@ -32,7 +32,7 @@ describe('content', () => {
     }; walk(sets, 'sets'); walk({ EVENTS, FAMILY_CHALLENGES }, 'events'); expect(bad).toEqual([]);
   });
   it('has no duplicate ids or texts', () => { for (const [k, xs] of Object.entries(sets)) { expect(new Set(xs.map(x => x.id)).size, k).toBe(xs.length); } for (const texts of [RIDDLES.map(r => r.q[0]), RIDDLES.map(r => r.q[1]), ACTIONS.map(a => a.text[1]), TREASURES.map(t => t.text[1]), LIKELY.map(l => l.q[1])]) expect(new Set(texts).size).toBe(texts.length); });
-  it('has a recording and drawing for every sound, and drawings for riddles', () => { for (const s of SOUNDS) { expect(existsSync(`public/sounds/${s.id}.mp3`), s.id).toBe(true); expect(PICTURE_IDS).toContain(s.art); } for (const r of RIDDLES) for (const a of [r.art, ...(r.show ?? [])]) if (a) expect(PICTURE_IDS, r.id).toContain(a); });
+  it('has a recording and drawing for every sound, and drawings for riddles', () => { for (const s of SOUNDS) { expect(existsSync(`public/sounds/${SOUND_FILE[s.id]}.mp3`), s.id).toBe(true); expect(PICTURE_IDS).toContain(s.art); } for (const r of RIDDLES) for (const a of [r.art, ...(r.show ?? [])]) if (a) expect(PICTURE_IDS, r.id).toContain(a); });
 });
 
 describe('scoring', () => {

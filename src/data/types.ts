@@ -1,6 +1,8 @@
 /** Every user-facing string is a [Simplified Chinese, English] pair. */
 export type Bi = readonly [zh: string, en: string];
 export type GameId = 'sound' | 'riddle' | 'says' | 'hunt' | 'likely';
+/** The online party has one game more than the local one. */
+export type PartyGame = GameId | 'china';
 export type AgeGroup = 'little' | 'explorer' | 'family';
 
 export interface SoundItem { id: string; answer: Bi; art: string; hint: Bi }

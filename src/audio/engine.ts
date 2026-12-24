@@ -1,15 +1,16 @@
+import { SOUND_FILE, SOUND_GAIN } from '../data/sounds';
 import { SONGS, chord, freq, parse } from './songs';
 
 type Fx = 'tap' | 'select' | 'deselect' | 'sparkle' | 'chime' | 'tick' | 'go' | 'bell' | 'reveal' | 'fanfare' | 'boing' | 'gift' | 'applause' | 'whoosh' | 'overtake' | 'gem';
 export interface Levels { master: number; music: number; sfx: number; mystery: number }
 
 const base = import.meta.env.BASE_URL;
-const url = (id: string) => `${base}sounds/${id}.mp3`;
+const url = (id: string) => `${base}sounds/${SOUND_FILE[id] ?? id}.mp3`;
 
 /** One shared audio graph: music, effects and mystery sounds each have their own volume. */
 class PartyAudio {
   private ctx: AudioContext | null = null;
-  private master!: GainNode; private music!: GainNode; private duck!: GainNode; private sfx!: GainNode; private mystery!: GainNode; private verb!: ConvolverNode;
+  private master!: GainNode; private music!: GainNode; private duck!: GainNode; private sfx!: GainNode; private mystery!: GainNode; private meter!: AnalyserNode; private wave = new Uint8Array(256); private verb!: ConvolverNode;
   private levels: Levels = { master: .9, music: .45, sfx: .8, mystery: 1 };
   private buffers = new Map<string, Promise<AudioBuffer>>();
   private current: AudioBufferSourceNode | null = null;
@@ -25,7 +26,7 @@ class PartyAudio {
       const c = this.ctx = new Ctx();
       const g = (to: AudioNode) => { const n = c.createGain(); n.connect(to); return n; };
       const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(c.destination);
-      this.master = g(comp); this.duck = g(this.master); this.music = g(this.duck); this.sfx = g(this.master); this.mystery = g(this.master);
+      this.master = g(comp); this.duck = g(this.master); this.music = g(this.duck); this.sfx = g(this.master); this.mystery = g(this.master); this.meter = c.createAnalyser(); this.meter.fftSize = 256; this.mystery.connect(this.meter);
       this.verb = c.createConvolver(); this.verb.buffer = this.impulse(c); const wet = c.createGain(); wet.gain.value = .32; this.verb.connect(wet); wet.connect(this.duck);
       this.setLevels(this.levels);
       document.addEventListener('visibilitychange', () => {
@@ -151,16 +152,20 @@ class PartyAudio {
     }
     return p;
   }
-  /** Plays from the start every time; resolves when finished or replaced. Music fades out meanwhile. */
-  async playMystery(id: string): Promise<void> {
+  /** Loaded and ready to play without a delay? Rejects when the recording cannot be loaded. */
+  async load(id: string) { this.unlock(); if (!this.ctx) throw new Error('no audio'); await this.buffer(id); }
+  /** How loud the mystery sound is right now, 0 to 1. */
+  level() { if (!this.ctx || !this.current) return 0; this.meter.getByteTimeDomainData(this.wave); let m = 0; for (const v of this.wave) m = Math.max(m, Math.abs(v - 128)); return Math.min(1, m / 90); }
+  /** Plays from the start every time; resolves when finished or replaced. Music fades out meanwhile. `max` seconds at most, with a gentle end. */
+  async playMystery(id: string, max = 60): Promise<void> {
     this.unlock(); if (!this.ctx) throw new Error('no audio');
     this.stopMystery(); const token = ++this.playToken;
     const c = this.ctx; this.duck.gain.setTargetAtTime(0, c.currentTime, .06);
     try {
       const b = await this.buffer(id);
       if (token !== this.playToken) return;
-      const s = c.createBufferSource(); s.buffer = b; s.connect(this.mystery); this.current = s;
-      await new Promise<void>(res => { s.onended = () => res(); s.start(c.currentTime + .18); });
+      const s = c.createBufferSource(); s.buffer = b; const v = c.createGain(), vol = SOUND_GAIN[id] ?? 1, t = c.currentTime + .12; v.gain.setValueAtTime(vol, t); s.connect(v); v.connect(this.mystery); this.current = s;
+      await new Promise<void>(res => { s.onended = () => res(); s.start(t); if (b.duration > max) { v.gain.setValueAtTime(vol, t + max - .7); v.gain.linearRampToValueAtTime(0, t + max); s.stop(t + max); } });
     } finally { if (token === this.playToken) { this.current = null; this.duck.gain.setTargetAtTime(1, c.currentTime + .4, .5); } }
   }
   stopMystery() { this.playToken++; if (this.current) { try { this.current.stop(); } catch { /* already ended */ } this.current = null; } if (this.ctx) this.duck.gain.setTargetAtTime(1, this.ctx.currentTime + .3, .5); }

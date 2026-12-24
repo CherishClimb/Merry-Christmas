@@ -1,10 +1,13 @@
-import { useId } from 'react';
-import type { Bi } from '../data/types';
+import { createContext, useContext, useId } from 'react';
 import { Picture } from '../art/Pictures';
-import type { Team } from './logic';
+import { VILLAGES, type Team } from './logic';
 
-export const TEAM: Record<Team, { name: Bi; art: string }> = { snow: { name: ['雪花村', 'Snowflake Village'], art: 'snowflake' }, star: { name: ['星光村', 'Starlight Village'], art: 'star' } };
-const PAL = { snow: { sky: ['#1c3f86', '#6aa4e0', '#cfe6fa'], hill: '#b9d5f2', wall: ['#d96a5b', '#5b8fd0', '#7f6fc4'], roof: '#7d2f3c', scarf: '#d7263d' }, star: { sky: ['#3a1d6e', '#a0569f', '#ffc99a'], hill: '#d9c3ee', wall: ['#e2a04a', '#b0588f', '#5a9c86'], roof: '#4f2a63', scarf: '#f0a72b' } };
+export const TEAM: Record<Team, { art: string }> = { snow: { art: 'snowflake' }, star: { art: 'cookie' } };
+/** The names the two families gave their villages, the same on every screen. */
+export const Names = createContext<Record<Team, string>>(VILLAGES);
+export const useNames = () => useContext(Names);
+export const VName = ({ team }: { team: Team }) => <span className="vname">{useNames()[team]}</span>;
+const PAL = { snow: { sky: ['#1c3f86', '#6aa4e0', '#cfe6fa'], hill: '#b9d5f2', wall: ['#d96a5b', '#5b8fd0', '#7f6fc4'], roof: '#7d2f3c', scarf: '#d7263d' }, star: { sky: ['#3a1d6e', '#a0569f', '#ffc99a'], hill: '#d9c3ee', wall: ['#c9803f', '#a9612f', '#d6974f'], roof: '#6e3a1c', scarf: '#f0a72b' } };
 const LIGHTS = ['#ffd25e', '#ff7f9c', '#7cd0ff', '#9be58f'];
 
 /** A Christmas village that grows more festive from level 0 to 5. */

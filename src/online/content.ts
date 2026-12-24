@@ -3,7 +3,7 @@ import { RIDDLES } from '../data/riddles';
 import { ACTIONS } from '../data/actions';
 import { TREASURES } from '../data/treasures';
 
-export interface Opt { t: Bi; art?: string }
+export interface Opt { t: Bi; art?: string; /** A large emoji instead of a drawing. */ e?: string }
 /** `opts[0]` is always the correct answer here; the order is shuffled when a round is planned. */
 export interface Quiz { id: string; tier: 1 | 2 | 3; q: Bi; opts: Opt[]; show?: string[]; fx?: 'sil' | 'zoom' | 'mem' | 'sum' }
 export interface Perform { id: string; text: Bi; seated: Bi }
