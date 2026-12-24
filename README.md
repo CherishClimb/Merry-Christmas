@@ -46,8 +46,9 @@ Every star is an entry in a ledger with a fixed id ([`src/engine/state.ts`](src/
 - Sounds: public domain and CC0 recordings, listed in [`public/sounds/CREDITS.md`](public/sounds/CREDITS.md)
 - Photos: Wikimedia Commons, listed in [`public/photos/CREDITS.md`](public/photos/CREDITS.md)
 - Music: public-domain carols, arranged and synthesised in the app
-- Fonts: ZCOOL KuaiLe and Fredoka, SIL Open Font License (texts in [`src/fonts`](src/fonts))
-- All illustrations are original vector art made for this game
+- Fonts: LXGW WenKai and Alegreya, SIL Open Font License (texts in [`src/fonts`](src/fonts))
+- Unicorn, girl and night sky: cut out of the family’s own story pictures (originals not in this repository). The other illustrations are made for this game and painted to match by [`scripts/draw.mjs`](scripts/draw.mjs) and [`scripts/paint.py`](scripts/paint.py)
+- Symbols in the questions: painted from Noto Color Emoji, SIL Open Font License
 
 ## Online party for two families
 

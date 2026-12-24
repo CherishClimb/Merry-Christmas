@@ -9,12 +9,12 @@ import { cats, list, people, type Cat, type Units } from './logic';
 import type { Room } from './net';
 
 export const CATS: Record<Cat, { icon: string; name: Bi; rule: Bi }> = {
-  all: { icon: '👨‍👩‍👧‍👦', name: ['全家篇', 'Everyone'], rule: ['可以选择任何人', 'Choose anyone'] },
-  adults: { icon: '🎅', name: ['大人篇', 'Adults Only'], rule: ['只能选择成年人', 'Choose an adult'] },
-  kids: { icon: '🦄', name: ['萌娃篇', 'Kids Only'], rule: ['只能选择小朋友', 'Choose a child'] },
-  decide: { icon: '🌟', name: ['小朋友做主', 'Kids Decide'], rule: ['由小朋友决定答案', 'Children make the decision'] },
+  all: { icon: 'family', name: ['全家篇', 'Everyone'], rule: ['可以选择任何人', 'Choose anyone'] },
+  adults: { icon: 'santa', name: ['大人篇', 'Adults Only'], rule: ['只能选择成年人', 'Choose an adult'] },
+  kids: { icon: 'heart', name: ['萌娃篇', 'Kids Only'], rule: ['只能选择小朋友', 'Choose a child'] },
+  decide: { icon: 'star', name: ['小朋友做主', 'Kids Decide'], rule: ['由小朋友决定答案', 'Children make the decision'] },
 };
-export const Category = ({ cat }: { cat: Cat }) => <p className={`catchip c-${cat}`}><span aria-hidden="true">{CATS[cat].icon}</span><T v={CATS[cat].name} /><small><T v={CATS[cat].rule} /></small></p>;
+export const Category = ({ cat }: { cat: Cat }) => <p className={`catchip c-${cat}`}><span aria-hidden="true"><Picture id={CATS[cat].icon} /></span><T v={CATS[cat].name} /><small><T v={CATS[cat].rule} /></small></p>;
 
 /** One phone, one ballot: an adult and a child inside the same phone. */
 const Phone = ({ children }: { children: ReactNode }) => <span className="onephone"><span>{children}</span><i>=</i><Picture id="heart" /></span>;

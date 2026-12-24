@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { Bi } from '../data/types';
 import { audio } from '../audio/engine';
 import { Btn, Ico, Star, T } from '../ui/kit';
+import { Emoji } from '../art/Pictures';
 import { Pair } from './Boards';
 import { FACT, photosOf, type Land, type Photo } from './china-questions';
 import { SUSPENSE, label, list, people, type Game, type Question } from './logic';
@@ -21,7 +22,7 @@ export function Lands({ value, locked, picks, room, onPick }: { value?: string |
   return <div className={`lands ${picks ? 'chosen' : ''}`} role="radiogroup" aria-label="选项 Antworten">{LANDS.map(k => <button type="button" key={k} role="radio" aria-checked={value === k} disabled={locked || !onPick} className={`land l-${k} ${value === k ? 'on' : ''}`} onClick={() => { audio.fx('select'); onPick?.(k); }}><Flag land={k} /><T de v={LAND[k]} />
     {picks && <span className="landers">{list(room.units).filter(u => picks[u.id] === k).map((u, i) => <span key={u.id} style={{ animationDelay: `${.15 + i * .12}s` }}><Pair u={u} /></span>)}</span>}</button>)}</div>;
 }
-export const Riddle = ({ q, small }: { q: Question; small?: boolean }) => <section className={`paper question chinaq ${small ? 'small' : ''}`}><span className="bigemoji" aria-hidden="true">{q.emoji}</span><h2><T de v={q.text!} /></h2></section>;
+export const Riddle = ({ q, small }: { q: Question; small?: boolean }) => <section className={`paper question chinaq ${small ? 'small' : ''}`}><Emoji e={q.emoji} /><h2><T de v={q.text!} /></h2></section>;
 
 const src = (p: Photo) => `${import.meta.env.BASE_URL}photos/${p.f}`;
 /** The real thing, with its author. A picture that does not load simply steps aside. */

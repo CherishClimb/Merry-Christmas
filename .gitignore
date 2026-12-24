@@ -6,3 +6,6 @@ dist
 .env.*.local
 .firebase
 *-debug.log
+
+# the original story pictures stay on this computer; only what the game shows is published
+/art/

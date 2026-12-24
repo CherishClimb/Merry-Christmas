@@ -1,22 +1,12 @@
-import { createRoot } from 'react-dom/client';
-import { flushSync } from 'react-dom';
 import type { Given } from '../engine/awards';
-import { Avatar } from '../art/Avatars';
-import { Scene } from '../art/Scenes';
-import { Unicorn } from '../art/Unicorn';
+import { avatarFile } from '../art/Avatars';
+import { ART } from '../art/Pictures';
+import { unicornFile } from '../art/Unicorn';
 
 const W = 1200;
-const ZH = '"ZCOOL KuaiLe",Fredoka,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif', READ = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif', EN = 'Fredoka,"PingFang SC","Microsoft YaHei",sans-serif';
+const ZH = 'Alegreya,"LXGW WenKai","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif', READ = 'Alegreya,"LXGW WenKai","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif', EN = 'Alegreya,"LXGW WenKai","PingFang SC","Microsoft YaHei",sans-serif';
 
-/** Renders a React SVG to an image through a data URL: nothing leaves the device. */
-async function paint(node: React.ReactElement, w: number, h: number): Promise<HTMLImageElement> {
-  const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.append(host); const root = createRoot(host);
-  try {
-    flushSync(() => root.render(node)); const svg = host.querySelector('svg')!; svg.setAttribute('width', String(w)); svg.setAttribute('height', String(h)); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-    await img.decode(); return img;
-  } finally { root.unmount(); host.remove(); }
-}
+const load = async (src: string) => { const i = new Image(); i.src = src; await i.decode(); return i; };
 function fit(g: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, size: number, font: string, weight = 400) {
   let s = size; do { g.font = `${weight} ${s}px ${font}`; s -= 1; } while (s > 12 && g.measureText(text).width > max); g.fillText(text, x, y);
 }
@@ -26,16 +16,16 @@ const star = (g: CanvasRenderingContext2D, x: number, y: number, r: number) => {
 export async function makeCard(awards: Given[], total: Record<string, number>): Promise<Blob> {
   const n = awards.length, cols = n <= 4 ? 2 : 3, rows = Math.ceil(n / cols), rowH = 250, top = 560, H = Math.max(1600, top + rows * rowH + 420), year = new Date().getFullYear();
   const names = awards.map(a => a.player.name).join('');
-  await Promise.allSettled([document.fonts.load(`60px "ZCOOL KuaiLe"`, '圣诞快乐独角兽派对' + names), document.fonts.load('600 60px Fredoka', 'Merry Christmas')]);
+  await Promise.allSettled([document.fonts.load(`60px "LXGW WenKai"`, '圣诞快乐独角兽派对' + names), document.fonts.load('700 60px Alegreya', 'Merry Christmas' + names)]);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d')!;
-  const [bg, uni, ...avs] = await Promise.all([paint(<Scene id="village" />, W, H), paint(<Unicorn mood="celebrating" still />, 420, 480), ...awards.map(a => paint(<Avatar id={a.player.avatar} />, 260, 260))]);
-  g.drawImage(bg!, 0, 0, W, H);
+  const [bg, uni, ...avs] = await Promise.all([`${ART}scene-village.webp`, unicornFile('waiting'), ...awards.map(a => avatarFile(a.player.avatar))].map(load));
+  const k = Math.max(W / bg!.width, H / bg!.height); g.drawImage(bg!, (W - bg!.width * k) / 2, H - bg!.height * k, bg!.width * k, bg!.height * k);
   const veil = g.createLinearGradient(0, 0, 0, H); veil.addColorStop(0, 'rgba(10,14,60,.35)'); veil.addColorStop(.5, 'rgba(16,18,74,.42)'); veil.addColorStop(1, 'rgba(16,18,74,.05)'); g.fillStyle = veil; g.fillRect(0, 0, W, H);
   // golden double border
   g.lineWidth = 10; g.strokeStyle = '#f0c46c'; round(g, 28, 28, W - 56, H - 56, 46); g.stroke(); g.lineWidth = 3; g.strokeStyle = '#fff0c0'; round(g, 46, 46, W - 92, H - 92, 34); g.stroke();
   g.fillStyle = '#ffe08a'; for (const [x, y] of [[74, 74], [W - 74, 74], [74, H - 74], [W - 74, H - 74]] as const) star(g, x, y, 20);
   for (let i = 0; i < 90; i++) { g.globalAlpha = .4 + (i % 5) * .11; g.fillStyle = '#fff'; g.beginPath(); g.arc((i * 397) % W, (i * 733) % H, 1.6 + (i % 4) * 1.3, 0, 7); g.fill(); } g.globalAlpha = 1;
-  g.drawImage(uni!, 86, 84, 392, 448);
+  g.drawImage(uni!, 74, 92, 420, 420);
   g.textAlign = 'center'; g.shadowColor = 'rgba(6,8,40,.7)'; g.shadowBlur = 14; g.shadowOffsetY = 4; const tx = 800;
   g.fillStyle = '#ffe08a'; fit(g, `圣诞 ${year}`, tx, 190, 620, 104, ZH); g.fillStyle = '#fff'; fit(g, `Christmas ${year}`, tx, 276, 620, 72, EN, 600);
   g.fillStyle = '#ffd9e6'; fit(g, '独角兽圣诞派对', tx, 372, 600, 54, ZH); fit(g, 'Unicorn Christmas Party', tx, 428, 600, 42, EN, 500);

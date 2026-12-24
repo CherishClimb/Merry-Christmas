@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Bi } from '../data/types';
 import { SOUNDS } from '../data/sounds';
-import { Picture } from '../art/Pictures';
+import { Emoji, Picture } from '../art/Pictures';
 import { Unicorn } from '../art/Unicorn';
 import { audio } from '../audio/engine';
 import { Btn, Gem, Ico, IconBtn, Sheet, Star, T } from '../ui/kit';
@@ -25,7 +25,7 @@ const Speak = ({ v }: { v: Bi }) => audio.canSpeak() ? <div className="corner"><
 
 export function Options({ q, value, locked, right, picks, room, onPick }: { q: Question; value: string | null; locked: boolean; right?: string; picks?: Record<string, string>; room: Room; onPick?: (k: string) => void }) {
   const art = q.opts!.some(o => o.art || o.e), de = q.game === 'sound';
-  return <div className={`tiles ${art ? '' : 'words'} ${right ? 'shown' : ''}`} role="radiogroup" aria-label="选项 Answers">{q.opts!.map(o => <button type="button" key={o.k} role="radio" aria-checked={value === o.k} disabled={locked} className={`tile t${o.k} ${value === o.k ? 'on' : ''} ${right ? o.k === right ? 'right' : 'wrong' : ''}`} onClick={() => { audio.fx('select'); onPick?.(o.k); }}><i className="key">{o.k}</i>{o.e && <span className="bigemoji" aria-hidden="true">{o.e}</span>}{o.art && <Picture id={o.art} />}<T de={de} v={o.t} />{right === o.k && <span className="tick">{Ico.check}</span>}
+  return <div className={`tiles ${art ? '' : 'words'} ${right ? 'shown' : ''}`} role="radiogroup" aria-label="选项 Answers">{q.opts!.map(o => <button type="button" key={o.k} role="radio" aria-checked={value === o.k} disabled={locked} className={`tile t${o.k} ${value === o.k ? 'on' : ''} ${right ? o.k === right ? 'right' : 'wrong' : ''}`} onClick={() => { audio.fx('select'); onPick?.(o.k); }}><i className="key">{o.k}</i><Emoji e={o.e} />{o.art && <Picture id={o.art} />}<T de={de} v={o.t} />{right === o.k && <span className="tick">{Ico.check}</span>}
     {picks && <span className="pickers">{list(room.units).filter(u => picks[u.id] === o.k).map(u => <Pair key={u.id} u={u} />)}</span>}</button>)}</div>;
 }
 

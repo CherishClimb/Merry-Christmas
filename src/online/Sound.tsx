@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Bi } from '../data/types';
 import { SOUNDS } from '../data/sounds';
+import { Emoji } from '../art/Pictures';
 import { audio } from '../audio/engine';
 import { Btn, Ico, Sheet, T } from '../ui/kit';
 import { Badge } from './Boards';
@@ -40,7 +41,7 @@ export function Replay({ room, over }: { room: Room; over: boolean }) { const le
 /** The reveal: the picture hops in and the original sound is heard once more. */
 export function SoundAnswer({ room, q, answer }: { room: Room; q: Question; answer?: string }) {
   const o = q.opts?.find(x => x.k === answer), mine = room.audible; useEffect(() => { if (!mine) return; const t = setTimeout(() => { if (audio.ready) audio.playMystery(SOUNDS[q.clip ?? 0]!.id, CLIP).catch(() => undefined); }, 700); return () => { clearTimeout(t); audio.stopMystery(); }; }, [mine]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <h2 className="fest soundanswer"><span className="bigemoji" aria-hidden="true">{o?.e}</span><T de v={o?.t ?? ['答案', 'Antwort']} /></h2>;
+  return <h2 className="fest soundanswer"><Emoji e={o?.e} /><T de v={o?.t ?? ['答案', 'Antwort']} /></h2>;
 }
 
 /** Lobby: can this village already hear something? One tap on its sound device is all it takes. */
