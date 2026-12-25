@@ -44,7 +44,7 @@ export function Answered({ room, marks, among, de }: { room: Room; de?: boolean;
 /** Our village has finished and the other has not: say so by name. */
 function useWaiting(room: Room, among: ReturnType<typeof list>, de?: boolean): Bi | null {
   const names = useNames(), mine = room.unit!.team, left = among.filter(u => room.online.has(u.id) && !room.done[u.id]), their = left[0]?.team;
-  return !their || their === mine || left.some(u => u.team === mine) ? null : [`我们村完成了！等等 ${names[their]}……`, de ? `Unser Dorf ist fertig! Warten auf ${names[their]}` : `Our village is done! Waiting for ${names[their]}`];
+  return !their || their === mine || left.some(u => u.team === mine) ? null : room.duel ? [`你答好了！等等 ${names[their]}……`, de ? `Fertig! Warten auf ${names[their]}` : `Done! Waiting for ${names[their]}`] : [`我们村完成了！等等 ${names[their]}……`, de ? `Unser Dorf ist fertig! Warten auf ${names[their]}` : `Our village is done! Waiting for ${names[their]}`];
 }
 
 /** Yes or no for every person on this phone. An adult with a child chooses twice, once for each of them. */
@@ -71,9 +71,9 @@ function Ask({ room, g, q, now }: { room: Room; g: Game; q: Question; now: numbe
   else if (q.game === 'riddle') body = <><section className="paper question"><Clue q={q} hide={q.fx === 'mem' && !memorise} /><h2><T v={memorise ? ['记住这些图片！', 'Remember these pictures!'] : q.text!} /></h2>{!memorise && <Speak v={q.text!} />}{q.tier === 3 && <span className="hard"><T row v={['挑战题', 'Tricky one']} /></span>}</section>{!memorise && <Options q={q} value={sent ?? pick} locked={locked} room={room} onPick={setPick} />}{lock ?? status()}</>;
   else if (q.game === 'says') { const v: Bi = q.valid ? [`独角兽说：${q.text![0]}`, `Unicorn says: ${q.text![1]}`] : q.text!;
     body = <><section className="paper bubble">{q.family && <p className="famtag"><T row v={['全家一起', 'Whole family']} /></p>}{q.valid && <p className="saysline"><T v={['独角兽说……', 'Unicorn says…']} /></p>}<h2><T v={q.text!} /></h2>{q.note && <p className="seated"><T v={[`坐着玩：${q.note[0]}`, `Seated: ${q.note[1]}`]} /></p>}<Speak v={v} /></section><Host mood={q.family ? 'laughing' : 'excited'} />
-      {ticking(['你们做对了吗？', 'Did you do it right?'], ['做对了', 'Did it'], ['没做对', 'Missed it'])}</>; }
+      {ticking([room.duel ? '你做对了吗？' : '你们做对了吗？', 'Did you do it right?'], ['做对了', 'Did it'], ['没做对', 'Missed it'])}</>; }
   else if (q.game === 'hunt') body = <><Host mood="excited" /><section className="paper question"><h2><T v={q.text!} /></h2>{q.note && <p className="seated"><T v={q.note} /></p>}<Speak v={q.text!} /></section><p className="onscene"><T v={['慢慢走，不跑不爬高。坐着的人可以指一指', 'Walk, no running or climbing. Pointing counts if you are seated']} /></p>
-      {ticking(['你们找到了吗？', 'Did you find it?'], ['找到了', 'Found it'], ['没找到', 'Not found'])}</>;
+      {ticking([room.duel ? '你找到了吗？' : '你们找到了吗？', 'Did you find it?'], ['找到了', 'Found it'], ['没找到', 'Not found'])}</>;
   else body = <><Category cat={q.cat ?? 'all'} /><section className="paper question"><h2><T v={q.text!} /></h2><Speak v={q.text!} /></section><p className="onscene"><T v={q.cat === 'decide' && room.unit!.child ? [`${room.unit!.child.name} 来选！大人只读题`, `${room.unit!.child.name} chooses! Adults just read`] : room.unit!.child ? ['一起商量，投一票。嘘！', 'Choose together: one vote. Shhh!'] : ['秘密投一票。嘘！', 'One secret vote. Shhh!']} /></p><div className="faces" role="radiogroup" aria-label="选一个人 Choose somebody">{candidates(room.units, q.cat).map(p => <button type="button" key={p.id} role="radio" aria-checked={(sent ?? pick) === p.id} disabled={locked} className={(sent ?? pick) === p.id ? 'on' : ''} onClick={() => { audio.fx('select'); setPick(p.id); }}><Ava of={p} team={p.team} /><b>{p.name}</b><Badge team={p.team} /></button>)}</div>{lock ?? status(['已投票，嘘！', 'Vote cast. Shhh!'])}</>;
   return <div className={`ask online ${q.game}`}>{body}<Answered de={de} room={room} marks={room.done} among={us} /></div>;
 }
@@ -111,7 +111,7 @@ function Answer({ room, g, now, shared }: { room: Room; g: Game; now: number; sh
     {q.game === 'hunt' && <><section className="paper question small"><h2><T v={q.text!} /></h2></section>{r.win?.length ? <div className="creative"><p className="onscene"><T v={['最有创意的宝贝', 'Most creative treasure']} /></p><div className="doers big">{r.win.map(id => room.units[id]).filter(u => !!u).map(u => <figure key={u.id}><Pair u={u} /><figcaption>{label(u)}</figcaption><b>+{Math.max(r.cre?.[`${u.id}_a`] ?? 0, r.cre?.[`${u.id}_c`] ?? 0)}</b></figure>)}</div></div> : <div className="doers">{ps.filter(p => picks[p.id] === 'yes').map(p => <Face key={p.id} p={p} />)}</div>}</>}
     {q.game === 'likely' && <Votes room={room} g={g} now={now} shared={shared} />}
     {(q.game !== 'likely' || late) && <p className={`verdict ${gain ? 'good' : ''}`}><T row de={q.game === 'sound'} v={say} />{gain && <Star />}</p>}
-    {late && <div className="scorestrip"><Families game={g} units={room.units} from="before" /><div className="frame"><Ranking game={g} units={room.units} me={room.me} from="before" small online={room.online} /></div></div>}
+    {late && <div className="scorestrip"><Families game={g} units={room.units} from="before" />{!room.duel && <div className="frame"><Ranking game={g} units={room.units} me={room.me} from="before" small online={room.online} /></div>}</div>}
   </div>;
 }
 
@@ -126,20 +126,28 @@ export function Stage({ room, shared, onMenu, onBoard }: { room: Room; shared: b
     <header className="top"><IconBtn label={['菜单', 'Menu']} onClick={onMenu}>{Ico.menu}</IconBtn>{g.phase !== 'intro' && <IconBtn className="inforules" label={['游戏规则', 'Rules']} onClick={() => setRules(true)}>{Ico.info}</IconBtn>}<div className="prog"><T row v={info.name} />{g.qi >= 0 && <><div className="bar"><i style={{ width: `${(g.qi + (g.phase === 'reveal' ? 1 : .5)) / g.qn * 100}%` }} /></div><b>{g.qi + 1} / {g.qn}</b></>}</div>{(g.phase === 'ask' || g.phase === 'vote') && !before ? <Ring left={left} total={(g.ends ?? 0) - g.starts} /> : g.phase === 'reveal' && g.q?.game === 'china' && now < g.starts + SUSPENSE ? <span className="iconbtn ghosted" /> : <IconBtn label={['排行榜', 'Leaderboard']} onClick={onBoard}>{Ico.cup}</IconBtn>}</header>
     {map && <Trail g={g} />}
     {g.phase === 'intro' && !map && info.id === 'likely' && <HowToVote key={g.seq} room={room} />}
-    {g.phase === 'intro' && !map && info.id !== 'likely' && <div className="intro-in"><div className="introart"><Unicorn mood="excited" /><Gem game={info.id} /></div><div className="introtext"><h1 className="fest"><T de={german(info.id)} v={info.name} /></h1>{info.id === 'china' && <Teaser />}<section className="paper rules"><ol>{RULES[info.id].map((r, i) => <li key={i}><i>{i + 1}</i><T v={r} /></li>)}</ol></section><p className="fest starting"><T row v={s > 3 ? [`第 ${g.gi + 1} / ${g.order.length} 局`, `Game ${g.gi + 1} of ${g.order.length}`] : ['准备好……', 'Get ready…']} /></p></div></div>}
+    {g.phase === 'intro' && !map && info.id !== 'likely' && <div className="intro-in"><div className="introart"><Unicorn mood="excited" /><Gem game={info.id} /></div><div className="introtext"><h1 className="fest"><T de={german(info.id)} v={info.name} /></h1>{info.id === 'china' && <Teaser />}<section className="paper rules"><ol>{rulesOf(info.id, room.duel).map((r, i) => <li key={i}><i>{i + 1}</i><T v={r} /></li>)}</ol></section><p className="fest starting"><T row v={s > 3 ? [`第 ${g.gi + 1} / ${g.order.length} 局`, `Game ${g.gi + 1} of ${g.order.length}`] : ['准备好……', 'Get ready…']} /></p></div></div>}
     {g.phase === 'ask' && before && <div className="ask online"><div className="getready"><p className="fest"><T v={[`第 ${g.qi + 1} 题`, `Question ${g.qi + 1}`]} /></p><div key={lead} className="count">{lead}</div><Host mood="waiting" /></div></div>}
     {g.phase === 'ask' && !before && <Ask key={g.seq} room={room} g={g} q={g.q!} now={now} />}
     {g.phase === 'vote' && <Vote key={g.seq} room={room} g={g} />}
     {g.phase === 'reveal' && (before ? <div className="ask online"><Host mood="surprised" /></div> : <Reveal key={g.seq} room={room} g={g} now={now} shared={shared} />)}
     {room.isHost && !g.paused && <div className="hostbar"><span><T row v={['主持人', 'Host']} /></span><Btn v={['暂停', 'Pause']} icon={Ico.pause} kind="ghost" onClick={() => void room.host.pause()} />{(g.phase === 'intro' || g.phase === 'reveal') && <Btn v={g.phase === 'intro' ? ['开始', 'Begin'] : ['下一题', 'Next']} kind={g.phase === 'reveal' && !g.settings.auto ? 'gold' : 'ghost'} disabled={busy} onClick={() => next()} />}</div>}
-    {rules && <Sheet title={info.id === 'likely' ? ['投票规则', 'How to Vote'] : info.name} onClose={() => setRules(false)}>{info.id === 'likely' ? <VoteRules units={room.units} /> : <div className="rules"><ol>{RULES[info.id].map((r, i) => <li key={i}><i>{i + 1}</i><T v={r} /></li>)}</ol></div>}<Btn v={['明白了！', 'Got it!']} kind="gold" className="big okrules" onClick={() => setRules(false)} /></Sheet>}
+    {rules && <Sheet title={info.id === 'likely' ? ['投票规则', 'How to Vote'] : info.name} onClose={() => setRules(false)}>{info.id === 'likely' ? <VoteRules units={room.units} /> : <div className="rules"><ol>{rulesOf(info.id, room.duel).map((r, i) => <li key={i}><i>{i + 1}</i><T v={r} /></li>)}</ol></div>}<Btn v={['明白了！', 'Got it!']} kind="gold" className="big okrules" onClick={() => setRules(false)} /></Sheet>}
   </main>;
 }
 
 /** The line under the title of China oder Deutschland. */
 export const Teaser = () => <p className="teaser"><Flag land="CN" /><T de v={['你早就知道吗？', 'Hättest du das gewusst?']} /><Flag land="DE" /></p>;
 
-export const RULES: Record<Game['order'][number], Bi[]> = {
+/** The same games, told to one person who plays alone against another. */
+const DUEL_RULES: Partial<Record<Game['order'][number], Bi[]>> = {
+  sound: [['水晶球会播放一个神秘的声音', 'Die Kristallkugel spielt ein Geräusch'], ['选一张图片。可以再听两次', 'Wähle ein Bild. Du darfst zweimal nachhören'], ['答对了得 100 分', 'Richtig geraten: 100 Punkte']],
+  china: [['读一读题目，想一想', 'Lies die Frage und überlege'], ['中国、德国，还是两个都有？', 'China, Deutschland oder beide?'], ['答对了得 100 分', 'Richtig geraten: 100 Punkte']],
+  says: [['听到「独角兽说」才能做动作', 'Only move if it starts with "Unicorn says"'], ['没有听到？一动也不要动！', 'No "Unicorn says"? Stay still!'], ['诚实地选「做对了」或「没做对」，做对得 100 分', 'Choose "Did it" or "Missed it" honestly: 100 points if you did']],
+  hunt: [['两个人同时寻找同一样东西', 'You both look for the same thing'], ['找到了就给对方看一看', 'Show each other what you found'], ['选「找到了」或「没找到」，找到得 100 分', 'Choose "Found it" or "Not found": 100 points if you did']],
+};
+export const rulesOf = (id: Game['order'][number], duel: boolean) => (duel && DUEL_RULES[id]) || RULES[id];
+const RULES: Record<Game['order'][number], Bi[]> = {
   sound: [['水晶球会播放一个神秘的声音', 'Die Kristallkugel spielt ein Geräusch'], ['一起商量，选一张图片。可以再听两次', 'Sucht zusammen ein Bild aus. Ihr dürft zweimal nachhören'], ['答对了，每人得 100 分', 'Richtig geraten: 100 Punkte für jeden']],
   china: [['读一读题目，一起商量', 'Lest die Frage und beratet euch'], ['中国、德国，还是两个都有？', 'China, Deutschland oder beide?'], ['答对了，每人得 100 分', 'Richtig geraten: 100 Punkte für jeden']],
   riddle: [['看图或听题，选一个答案', 'Look or listen, then choose an answer'], ['大人和小朋友一起选，答对每人 100 分', 'Choose together: right means 100 points each'], ['大家都答完，就一起揭晓', 'The answer appears once everyone has chosen']],

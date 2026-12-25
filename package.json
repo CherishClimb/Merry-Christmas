@@ -12,7 +12,8 @@
     "rules": "node scripts/rules.mjs",
     "emulators": "npx firebase-tools emulators:start --project demo-party --only auth,database",
     "rules:check": "node scripts/rules-check.mjs",
-    "e2e:online": "node scripts/e2e-online.mjs"
+    "e2e:online": "node scripts/e2e-online.mjs",
+    "e2e:duel": "node scripts/e2e-duel.mjs"
   },
   "dependencies": {
     "firebase": "^13.5.1",

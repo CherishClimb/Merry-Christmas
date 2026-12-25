@@ -10,7 +10,7 @@ import { SOUND_BANK } from '../src/online/soundbank';
 import { SOUND_FILE, SOUND_GAIN } from '../src/data/sounds';
 import { hasPicture } from '../src/art/Pictures';
 import { honours } from '../src/online/Finale';
-import { spend, DEFAULTS, PATIENCE, heard, advance, candidates, cats, checkSettings, correct, due, endRound, glow, lobby, norm, pause, people, places, plan, resume, score, start, strip, tally, voters, tick, treasures, audioOf, linger, pickFacts, pickSounds, SUSPENSE, type Ctx, type Game, type Planned, type Units } from '../src/online/logic';
+import { toggle, choices, DUEL_SETTINGS, spend, DEFAULTS, PATIENCE, heard, advance, candidates, cats, checkSettings, correct, due, endRound, glow, lobby, norm, pause, people, places, plan, resume, score, start, strip, tally, voters, tick, treasures, audioOf, linger, pickFacts, pickSounds, SUSPENSE, type Ctx, type Game, type Planned, type Units } from '../src/online/logic';
 
 const rng = (seed = 7) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const kid = (name: string) => ({ name, avatar: 'babyunicorn', age: 'little' as const });
@@ -129,5 +129,21 @@ describe('crystal ball', () => {
   it('one device per village: the chosen one, else a big screen, else a phone, and it moves on when that one is gone', () => {
     const live = (s: { on?: boolean }) => !!s.on, all = new Set(Object.keys(U)), tv = { tv1: { team: 'snow' as const, sound: true, on: true } }; expect(audioOf('snow', undefined, U, all, {}, live)).toBe('u_a'); expect(audioOf('snow', undefined, U, all, tv, live)).toBe('s_tv1'); expect(audioOf('star', undefined, U, all, tv, live)).toBe('u_d'); expect(audioOf('snow', 'u_b', U, all, tv, live)).toBe('u_b');
     expect(audioOf('snow', 'u_b', U, new Set(['a', 'c']), tv, live)).toBe('s_tv1'); expect(audioOf('snow', 's_tv1', U, all, { tv1: { ...tv.tv1, on: false } }, live)).toBe('u_a'); expect(audioOf('snow', 'u_d', U, all, {}, live)).toBe('u_a'); expect(audioOf('snow', undefined, U, new Set(), {}, live)).toBeUndefined();
+  });
+});
+
+describe('choosing the games, and the duel', () => {
+  const two: Units = { a: { ...U.a!, child: undefined }, d: { ...U.d!, child: undefined } };
+  it('taps games out and back in at their usual place, and keeps at least one', () => {
+    let s = toggle(DEFAULTS, 'china'); expect(s.order).toEqual(['sound', 'says', 'hunt', 'likely']); s = toggle(s, 'china'); expect(s.order).toEqual(DEFAULTS.order);
+    for (const id of DEFAULTS.order) s = toggle(s, id); expect(s.order).toEqual(['likely']);
+  });
+  it('plays only the chosen games', () => { let g = start(lobby({ ...DEFAULTS, order: ['hunt', 'sound'] }), 0); const seen: string[] = []; for (let i = 0; i < 99 && g.phase !== 'ceremony'; i++) { if (g.phase === 'board') seen.push(g.order[g.gi]!); g = advance(g, ctx({ plan: plan(g.order[g.gi]!, { ...DEFAULTS, creative: false }, {}, rng()).qs })); } expect(seen).toEqual(['hunt', 'sound']); });
+  it('a duel has no secret vote, no creativity vote and no family challenges', () => {
+    const s = checkSettings({ ...DUEL_SETTINGS, creative: true, order: ['likely', 'riddle', 'hunt'] }); expect(s.order).toEqual(['hunt']); expect(s.creative).toBe(false); expect(choices(true)).not.toContain('likely');
+    expect(norm(strip(lobby(DUEL_SETTINGS)))!.settings).toMatchObject({ duel: true, order: DUEL_SETTINGS.order }); for (let i = 1; i < 20; i++) { const { qs, ids } = plan('says', DUEL_SETTINGS, {}, rng(i)); expect(qs.length).toBe(6); expect(qs.every(q => !q.family && q.text)).toBe(true); expect(qs.some(q => !q.valid)).toBe(true); expect(new Set(ids).size).toBe(6); }
+  });
+  it('scores a duel one against one and goes straight on after a hunt', () => {
+    const c = ctx({ units: two, online: new Set(['a', 'd']), plan: [{ game: 'hunt', points: 100, secs: 60 }], answers: { a: 'a', d: '-' }, done: { a: 'yes', d: 'yes' } }), g = advance(advance(start(lobby(DUEL_SETTINGS), 0), c), c); expect(g.phase).toBe('reveal'); const t = tally(g, two); expect([t.fam.snow.total, t.fam.star.total]).toEqual([100, 0]);
   });
 });

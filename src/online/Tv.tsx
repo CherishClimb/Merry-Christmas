@@ -15,7 +15,7 @@ import { MAP, NAMES, TEAMS, byTick, candidates, label, list, people, treasures, 
 import type { Room } from './net';
 import { Lands, Riddle } from './China';
 import { Crystal, ScreenSound, SoundBox, useSoundReady } from './Sound';
-import { Answered, Clue, MEMORY_MS, Options, RULES, Reveal, Ring, Teaser, german, useNow } from './Stage';
+import { Answered, Clue, MEMORY_MS, Options, rulesOf, Reveal, Ring, Teaser, german, useNow } from './Stage';
 import { Trail } from './Trail';
 import { Names, VName, Village } from './Village';
 
@@ -28,8 +28,8 @@ function useCanvas() {
 function Waiting({ room, onSound }: { room: Room; onSound: () => void }) {
   const us = list(room.units);
   return <div className="tv-lobby"><section className="paper tv-join"><h2><T v={['扫码加入', 'Scan to join']} /></h2><Qr text={inviteLink(room.code)} /><p className="bigcode">{room.code.slice(0, 3)} {room.code.slice(3)}</p>{room.audible ? <SoundBox room={room} /> : <Btn v={['在这里播放声音', 'Enable sound here']} icon={Ico.sound} className="small" onClick={onSound} />}</section>
-    {TEAMS.map(k => { const t = us.filter(u => u.team === k); return <section key={k} className={`vcard v-${k}`}><Village team={k} level={t.length ? 1 + t.filter(u => u.ready).length : 0} /><h2 className="fest"><VName team={k} /></h2>
-      <div className="members">{t.map(u => <div key={u.id} className={`member ${u.ready ? 'ready' : ''} ${room.online.has(u.id) ? '' : 'away'}`}><Pair u={u} off={!room.online.has(u.id)} /><b>{label(u)}</b><span className="state">{u.ready && Ico.check}</span></div>)}{!t.length && <p className="hint"><T v={['等待村民到来……', 'Waiting for villagers…']} /></p>}</div></section>; })}</div>;
+    {TEAMS.map(k => { const t = us.filter(u => u.team === k); return <section key={k} className={`vcard v-${k}`}><Village team={k} level={t.length ? 1 + t.filter(u => u.ready).length : 0} />{!room.duel && <h2 className="fest"><VName team={k} /></h2>}
+      <div className="members">{t.map(u => <div key={u.id} className={`member ${u.ready ? 'ready' : ''} ${room.online.has(u.id) ? '' : 'away'}`}><Pair u={u} off={!room.online.has(u.id)} /><b>{label(u)}</b><span className="state">{u.ready && Ico.check}</span></div>)}{!t.length && <p className="hint"><T v={room.duel ? ['等待对手……', 'Waiting for your opponent…'] : ['等待村民到来……', 'Waiting for villagers…']} /></p>}</div></section>; })}</div>;
 }
 
 /** The question as everybody may see it: no choices, no hints, only who has already answered. */
@@ -61,18 +61,18 @@ export function Tv({ room, onExit }: { room: Room; onExit: () => void }) {
   const leave = () => { remember({ code: undefined, active: false, tv: false }); onExit(); }, id = g ? g.q?.game ?? g.order[g.gi]! : 'sound', left = g?.ends ? Math.max(0, g.ends - now) : 0;
   const scene: SceneId = !g || phase === 'lobby' ? 'village' : phase === 'board' ? 'castle' : phase === 'ceremony' ? 'stage' : placeOnline(id);
   const message = room.closed ? ['房间已经关闭', 'This room is closed'] as const : !g ? ['正在走进圣诞村……', 'Walking into the Christmas village…'] as const : null;
-  return <Names.Provider value={room.villages}><div className="app online tv" data-phase={phase}><Backdrop scene={scene} gold={phase === 'ceremony'} /><div className="tv-canvas" style={canvas}>
+  return <Names.Provider value={room.names}><div className="app online tv" data-phase={phase}><Backdrop scene={scene} gold={phase === 'ceremony'} /><div className="tv-canvas" style={canvas}>
     {phase !== 'ceremony' && <header className="tv-top"><span className="tv-code"><T row v={['房间', 'Room']} /> <b>{room.code}</b></span>{g && phase !== 'lobby' && <span className="tv-title"><Gem game={id} /><T row v={NAMES[id]} />{g.qi >= 0 && phase !== 'board' && <b>{g.qi + 1} / {g.qn}</b>}</span>}{g && (phase === 'ask' || phase === 'vote') && !before && <Ring left={left} total={(g.ends ?? 0) - g.starts} />}</header>}
     <main className="tv-main">
       {message ? <section className="paper confirm"><h2><T v={message} /></h2>{room.closed && <Btn v={['返回首页', 'Home']} kind="gold" onClick={leave} />}</section> : g && <>
         {phase === 'lobby' && <Waiting room={room} onSound={() => setPlace(true)} />}
         {phase === 'intro' && now < g.starts + MAP && <Trail g={g} wide />}
-        {phase === 'intro' && now >= g.starts + MAP && <div className="tv-intro"><div className="introart"><Unicorn mood="excited" /><Gem game={id} /></div><div><h1 className="fest"><T de={german(id)} v={NAMES[id]} /></h1>{id === 'china' && <Teaser />}<section className="paper rules"><ol>{RULES[id].map((r, i) => <li key={i}><i>{i + 1}</i><T v={r} /></li>)}</ol></section></div></div>}
+        {phase === 'intro' && now >= g.starts + MAP && <div className="tv-intro"><div className="introart"><Unicorn mood="excited" /><Gem game={id} /></div><div><h1 className="fest"><T de={german(id)} v={NAMES[id]} /></h1>{id === 'china' && <Teaser />}<section className="paper rules"><ol>{rulesOf(id, room.duel).map((r, i) => <li key={i}><i>{i + 1}</i><T v={r} /></li>)}</ol></section></div></div>}
         {phase === 'ask' && before && <div className="getready"><p className="fest"><T v={[`第 ${g.qi + 1} 题`, `Question ${g.qi + 1}`]} /></p><div key={Math.ceil((g.starts - now) / 1000)} className="count">{Math.min(3, Math.ceil((g.starts - now) / 1000))}</div></div>}
         {phase === 'ask' && !before && <Asking key={g.seq} room={room} g={g} now={now} />}
         {phase === 'vote' && <Showing room={room} g={g} />}
         {phase === 'reveal' && !before && <Reveal key={g.seq} room={room} g={g} now={now} shared={sound} />}
-        {phase === 'board' && <div className="tv-board"><Families game={g} units={room.units} from="roundStart" delay={1800} big /><div className="frame"><Ranking key={g.gi} game={g} units={room.units} from="roundStart" delay={2600} online={room.online} /></div></div>}
+        {phase === 'board' && <div className="tv-board"><Families game={g} units={room.units} from="roundStart" delay={1800} big /><div className="frame"><Ranking key={g.gi} game={g} units={room.units} from="roundStart" delay={2600} detail={room.duel} online={room.online} /></div></div>}
         {phase === 'ceremony' && <Finale key={g.run} room={room} shared={sound} auto onLeave={leave} />}</>}
     </main>
     {g && ['ask', 'vote', 'intro'].includes(phase!) && <footer className="tv-foot">{TEAMS.map(k => <span key={k} className={`fam v-${k}`}><Badge team={k} /><VName team={k} /><span className="tv-people">{people(room.units).filter(p => p.team === k).map(p => <Ava key={p.id} of={p} team={k} />)}</span></span>)}</footer>}

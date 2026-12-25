@@ -53,13 +53,13 @@ export function SoundState({ room, team }: { room: Room; team: Team }) {
 export function SoundBox({ room }: { room: Room }) {
   const [tested, setTested] = useState(false), ready = useSoundReady(), team = room.team; if (!team) return null; const mine = room.audible, name = deviceName(room, team);
   const test = () => { audio.unlock(); setTested(true); setTimeout(() => audio.fx('fanfare'), 150); };
-  return <section className={`soundbox ${mine ? 'mine' : ''}`} data-audio={mine ? 'here' : 'elsewhere'}><p>{Ico.sound}<T v={[`我们村的声音：${name[0]}`, `Sound for our village: ${name[1]}`]} /></p>
+  return <section className={`soundbox ${mine ? 'mine' : ''}`} data-audio={mine ? 'here' : 'elsewhere'}><p>{Ico.sound}<T v={room.duel ? [`我的声音：${name[0]}`, `My sound: ${name[1]}`] : [`我们村的声音：${name[0]}`, `Sound for our village: ${name[1]}`]} /></p>
     {mine ? <><Btn v={ready || tested ? ['试听声音', 'Test the sound'] : ['打开声音', 'Enable sound']} kind={tested ? 'plain' : 'gold'} className="small" quiet onClick={test} />{tested && <p className="hint"><T v={['听到了吗？没有的话，把音量调大，关掉静音', 'Heard it? If not, turn the volume up and silent mode off']} /></p>}</>
       : <Btn v={room.tv ? ['改用这个屏幕', 'Use this screen instead'] : ['改用这部手机', 'Use this phone instead']} className="small" onClick={() => { audio.unlock(); void room.claimAudio(); }} />}</section>;
 }
 /** A big screen first says which village it stands in. */
 export function ScreenSound({ room, onClose }: { room: Room; onClose: () => void }) {
   const pick = (team: Team) => { audio.unlock(); void room.screen(team, true).then(() => { audio.fx('fanfare'); onClose(); }); };
-  return <Sheet title={['这个屏幕在哪个村庄？', 'Which village is this screen in?']} onClose={onClose}><div className="screenpick">{TEAMS.map(k => <button type="button" key={k} className={`v-${k}`} onClick={() => pick(k)}><Badge team={k} /><VName team={k} /></button>)}<p className="hint"><T v={['声音会从这里播放，同村的手机会保持安静', 'Sound plays here, and the phones of that village stay quiet']} /></p>
+  return <Sheet title={room.duel ? ['这个屏幕在谁那里？', 'Whose screen is this?'] : ['这个屏幕在哪个村庄？', 'Which village is this screen in?']} onClose={onClose}><div className="screenpick">{TEAMS.map(k => <button type="button" key={k} className={`v-${k}`} onClick={() => pick(k)}><Badge team={k} /><VName team={k} /></button>)}<p className="hint"><T v={['声音会从这里播放，这一边的手机会保持安静', 'Sound plays here, and the phones on that side stay quiet']} /></p>
     {room.audible && <Btn v={['关闭这里的声音', 'Turn the sound off here']} onClick={() => { void room.screen(room.team, false); onClose(); }} />}</div></Sheet>;
 }

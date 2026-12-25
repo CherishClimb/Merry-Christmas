@@ -3,7 +3,8 @@ import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence
 import { connectDatabaseEmulator, get, getDatabase, onDisconnect, onValue, ref, remove, runTransaction, serverTimestamp, set, update, type Database } from 'firebase/database';
 import { audio } from '../audio/engine';
 import { CONFIG, EMULATOR, played, remember, rememberPlayed, saved } from './config';
-import { advance, at, checkSettings, correct, due, endRound, finish, heard, linger, list, lobby, norm, pause, plan, resume, spend, start, strip, DEFAULTS, VILLAGES, PATIENCE, REPLAYS, TEAMS, audioOf, type Game, type Marks, type Planned, type Presence, type Screen, type Settings, type Team, type Unit, type Units } from './logic';
+import { advance, at, checkSettings, correct, due, endRound, finish, heard, linger, list, lobby, norm, pause, plan, resume, spend, start, strip, toggle, DUEL_SETTINGS, DEFAULTS, VILLAGES, PATIENCE, REPLAYS, TEAMS, audioOf, label, other, type Game, type Marks, type Planned, type Presence, type Screen, type Settings, type Team, type Unit, type Units } from './logic';
+import type { PartyGame } from '../data/types';
 
 export type Fail = 'offline' | 'none' | 'full' | 'setup' | 'unknown';
 export class NetError extends Error { constructor(readonly kind: Fail) { super(kind); } }
@@ -38,10 +39,10 @@ export type VillageNames = Record<Team, string>;
 type Villages = Partial<Record<Team, { name: string; by: string }>>;
 const named = (v: Villages | null): VillageNames => ({ snow: v?.snow?.name || VILLAGES.snow, star: v?.star?.name || VILLAGES.star });
 /** What the join screen needs before somebody has a place in the room. */
-export async function peek(code: string): Promise<{ uid: string; units: Units; away: Set<string>; villages: VillageNames }> {
+export async function peek(code: string): Promise<{ uid: string; units: Units; away: Set<string>; villages: VillageNames; duel: boolean }> {
   const uid = await signIn(); const meta = (await within(get(ref(db, `rooms/${code}/meta`)))).val() as Meta | null;
   if (!meta || meta.expires < Date.now() - 60_000) throw new NetError('none');
-  try { const [u, p] = await within(Promise.all([get(ref(db, `rooms/${code}/units`)), get(ref(db, `rooms/${code}/presence`))])); const villages = named((await within(get(ref(db, `rooms/${code}/villages`)))).val() as Villages | null); const units = ids(u.val() as Units | null), pres = (p.val() ?? {}) as Presence; return { uid, units, villages, away: new Set(Object.keys(units).filter(id => !pres[id]?.on || (pres[id]?.at ?? 0) < Date.now() - 12_000)) }; } catch (e) { throw e instanceof NetError ? e : new NetError('none'); }
+  try { const [u, p] = await within(Promise.all([get(ref(db, `rooms/${code}/units`)), get(ref(db, `rooms/${code}/presence`))])); const villages = named((await within(get(ref(db, `rooms/${code}/villages`)))).val() as Villages | null); const duel = !!(await within(get(ref(db, `rooms/${code}/game/settings/duel`)))).val(), units = ids(u.val() as Units | null), pres = (p.val() ?? {}) as Presence; return { uid, units, villages, duel, away: new Set(Object.keys(units).filter(id => !pres[id]?.on || (pres[id]?.at ?? 0) < Date.now() - 12_000)) }; } catch (e) { throw e instanceof NetError ? e : new NetError('none'); }
 }
 const ids = (u: Units | null): Units => Object.fromEntries(Object.entries(u ?? {}).filter(([, x]) => x?.name).map(([id, x]) => [id, { ...x, id }]));
 const clean = (u: NewUnit) => strip({ name: u.name.trim().slice(0, 14), avatar: u.avatar, team: u.team, ...(u.deco ? { deco: u.deco } : {}), ...(u.child ? { child: { name: u.child.name.trim().slice(0, 14), avatar: u.child.avatar, ...(u.child.age ? { age: u.child.age } : {}), ...(u.child.deco ? { deco: u.child.deco } : {}) } } : {}) });
@@ -50,7 +51,7 @@ async function putPhotos(code: string, unit: string, u: NewUnit, had: { a?: stri
   for (const [who, now] of [['a', u.photo], ['c', u.child?.photo]] as const) if (now !== had[who]) await set(ref(db, `rooms/${code}/photos/${unit}/${who}`), now ?? null).catch(e => console.warn('photo not saved, using the cartoon', e));
 }
 
-export async function createRoom(u: NewUnit): Promise<Room> {
+export async function createRoom(u: NewUnit, duel = false): Promise<Room> {
   const uid = await signIn(); void sweep();
   for (let i = 0; i < 8; i++) {
     const code = String(crypto.getRandomValues(new Uint32Array(1))[0]! % 900_000 + 100_000), base = `rooms/${code}`;
@@ -59,16 +60,17 @@ export async function createRoom(u: NewUnit): Promise<Room> {
       const expires = Date.now() + 86_400_000 - 60_000;
       await within(set(ref(db, `${base}/meta`), { host: uid, owner: uid, created: serverTimestamp(), expires, day: dayOf(expires) }));
       await within(set(ref(db, `${base}/units/${uid}`), { uid, ...clean(u), ready: false, n: Date.now() }));
-      await within(set(ref(db, `${base}/game`), strip(lobby()))); await set(ref(db, `expiry/${dayOf(expires)}/${code}`), true); await putPhotos(code, uid, u);
+      await within(set(ref(db, `${base}/game`), strip(lobby(duel ? DUEL_SETTINGS : DEFAULTS)))); await set(ref(db, `expiry/${dayOf(expires)}/${code}`), true); await putPhotos(code, uid, u);
       return new Room(code, uid);
     } catch (e) { if (e instanceof NetError) throw e; if (i > 1) throw new NetError('setup'); }
   }
   throw new NetError('unknown');
 }
 export async function joinRoom(code: string, how: { unit: NewUnit } | { claim: string }): Promise<Room> {
-  const { uid, units } = await peek(code);
+  const { uid, units, duel } = await peek(code);
   if ('claim' in how) { if (units[how.claim]?.uid !== uid) await within(set(ref(db, `rooms/${code}/units/${how.claim}/uid`), uid)); return new Room(code, uid); }
-  const mine = Object.values(units).find(x => x.uid === uid); if (!mine && Object.keys(units).length >= 12) throw new NetError('full');
+  const mine = Object.values(units).find(x => x.uid === uid); if (!mine && Object.keys(units).length >= (duel ? 2 : 12)) throw new NetError('full');
+  if (duel) { const rival = Object.values(units).find(x => x.uid !== uid); if (rival) how = { unit: { ...how.unit, team: other(rival.team) } }; } // the two always face each other
   if (mine) await within(update(ref(db, `rooms/${code}/units/${mine.id}`), { ...clean(how.unit), child: clean(how.unit).child ?? null, deco: how.unit.deco ?? null })); else await within(set(ref(db, `rooms/${code}/units/${uid}`), { uid, ...clean(how.unit), ready: false, n: Date.now() }));
   await putPhotos(code, mine?.id ?? uid, how.unit); return new Room(code, uid);
 }
@@ -118,6 +120,9 @@ export class Room {
   private emit() { this.version++; this.subs.forEach(f => f()); }
   /** The same clock on every phone. */
   now = () => Date.now() + this.offset;
+  get duel() { return !!this.game?.settings.duel; }
+  /** What the two sides are called: the villages, or in a duel the two players. */
+  get names(): VillageNames { const of = (t: Team) => { const u = list(this.units).find(x => x.team === t); return u ? label(u) : '？'; }; return this.duel ? { snow: of('snow'), star: of('star') } : this.villages; }
   get isHost() { return !!this.me && this.meta?.host === this.me; }
   get unit(): Unit | undefined { return this.units[this.me]; }
   // ---- one sound device per village ----
@@ -208,6 +213,8 @@ export class Room {
     pause: () => this.command(g => pause(g, this.now())), resume: () => this.command(g => resume(g, this.now())),
     endRound: () => this.command(g => endRound(g, this.now())), endGame: () => this.command(g => finish(g, this.now())),
     settings: (s: Settings) => this.command(g => { const c = checkSettings(s); return { ...g, settings: c, order: g.phase === 'lobby' ? c.order : g.order }; }),
+    /** One tap in the lobby puts a game in or takes it out. */
+    toggle: (id: PartyGame) => this.command(g => { if (g.phase !== 'lobby') return null; const s = checkSettings(toggle(g.settings, id)); return { ...g, settings: s, order: s.order }; }),
     fix: (person: string, delta: number) => { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); return this.command(g => correct(g, this.units, person, delta, id)); },
     again: () => this.command(g => ({ ...lobby(g.settings, g.run + 1) })).then(() => Promise.all(Object.keys(this.units).map(id => set(this.ref(`units/${id}/ready`), false).catch(() => undefined)))),
     team: (unit: string, team: Team) => update(this.ref(`units/${unit}`), { team }),

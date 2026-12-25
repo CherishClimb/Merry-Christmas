@@ -21,7 +21,9 @@ export interface Person extends Look { id: string; unit: string; name: string; t
 /** Most Likely To: who can be chosen, and who decides. */
 export type Cat = 'all' | 'adults' | 'kids' | 'decide';
 export type Phase = 'lobby' | 'intro' | 'ask' | 'vote' | 'reveal' | 'board' | 'ceremony';
-export interface Settings { n: Record<PartyGame, number>; t: Record<PartyGame, number>; order: PartyGame[]; auto: boolean; music: boolean; sfx: boolean; creative: boolean }
+export interface Settings { n: Record<PartyGame, number>; t: Record<PartyGame, number>; order: PartyGame[]; auto: boolean; music: boolean; sfx: boolean; creative: boolean;
+  /** Two people, one phone each, against each other instead of two villages. */
+  duel?: boolean }
 export interface Question {
   game: PartyGame; points: number; secs: number;
   text?: Bi; note?: Bi; show?: string[]; fx?: 'sil' | 'zoom' | 'mem' | 'sum'; tier?: number;
@@ -52,7 +54,17 @@ export const DEFAULTS: Settings = {
 };
 /** Taken out of the party for now: too easy with four answers to choose from. The questions stay in content.ts. */
 export const HIDDEN: PartyGame[] = ['riddle'];
-const shown = (order: PartyGame[]) => { const o = order.filter(x => !HIDDEN.includes(x)); return o.length ? o : DEFAULTS.order; };
+/** A duel has no secret vote: with two voters somebody always ties, so everybody would win. */
+export const DUEL: PartyGame[] = ['sound', 'china', 'says', 'hunt'];
+export const DUEL_SETTINGS: Settings = { ...DEFAULTS, order: DUEL, creative: false, duel: true };
+/** The games the host can choose from. */
+export const choices = (duel?: boolean) => duel ? DUEL : DEFAULTS.order;
+const shown = (order: PartyGame[], duel?: boolean) => { const o = order.filter(x => !HIDDEN.includes(x) && choices(duel).includes(x)); return o.length ? o : choices(duel); };
+/** Puts a game in or takes it out; at least one always stays. A game that comes back returns to its usual place. */
+export const toggle = (s: Settings, id: PartyGame): Settings => {
+  const all = choices(s.duel); if (s.order.includes(id)) return s.order.length > 1 ? { ...s, order: s.order.filter(x => x !== id) } : s;
+  const i = s.order.findIndex(x => all.indexOf(x) > all.indexOf(id)); return { ...s, order: i < 0 ? [...s.order, id] : [...s.order.slice(0, i), id, ...s.order.slice(i)] };
+};
 /** Names used online, where riddles become a picture quiz and the hunt spans two homes. */
 export const NAMES: Record<PartyGame, Bi> = { sound: ['魔法声音猜猜猜', 'Was hörst du?'], riddle: ['圣诞脑洞大挑战', 'Christmas Quiz'], says: ['独角兽说', 'Unicorn Says'], hunt: ['跨城圣诞寻宝', 'Christmas Treasure Hunt'], likely: ['谁最有可能', "Who's Most Likely To"], china: ['中国还是德国？', 'China oder Deutschland?'] };
 /** China oder Deutschland: first everybody's choices, then the answer. */
@@ -64,7 +76,7 @@ const HOLD: Record<PartyGame, number> = { sound: 11, riddle: 12, says: 10, hunt:
 
 export const lobby = (settings: Settings = DEFAULTS, run = 1): Game => ({ phase: 'lobby', run, settings, order: settings.order, gi: 0, qi: -1, qn: 0, seq: 'lobby', starts: 0, ends: null, paused: null, q: null, res: null, led: {}, stars: {} });
 /** The database drops empty objects and nulls; put them back. */
-export const norm = (g: Partial<Game> | null | undefined): Game | null => g?.phase && g.settings ? { ...lobby(), ...g, settings: { ...DEFAULTS, ...g.settings, order: shown(g.settings.order ?? DEFAULTS.order), n: { ...DEFAULTS.n, ...g.settings.n }, t: { ...DEFAULTS.t, ...g.settings.t } }, order: g.order ?? DEFAULTS.order, ends: g.ends ?? null, paused: g.paused ?? null, q: g.q ?? null, res: g.res ?? null, led: g.led ?? {}, stars: g.stars ?? {} } as Game : null;
+export const norm = (g: Partial<Game> | null | undefined): Game | null => g?.phase && g.settings ? { ...lobby(), ...g, settings: { ...DEFAULTS, ...g.settings, order: shown(g.settings.order ?? DEFAULTS.order, g.settings.duel), n: { ...DEFAULTS.n, ...g.settings.n }, t: { ...DEFAULTS.t, ...g.settings.t } }, order: g.order ?? DEFAULTS.order, ends: g.ends ?? null, paused: g.paused ?? null, q: g.q ?? null, res: g.res ?? null, led: g.led ?? {}, stars: g.stars ?? {} } as Game : null;
 export const strip = <X,>(x: X): X => JSON.parse(JSON.stringify(x)) as X;
 
 export const list = (units: Units) => Object.values(units).filter(u => u?.name).sort((a, b) => a.n - b.n || (a.id < b.id ? -1 : 1));
@@ -143,9 +155,9 @@ export function plan(game: PartyGame, s: Settings, used: Record<string, boolean>
       const easy = Math.round(n * .4), fam = Math.min(n - easy, Math.round(n * .4)), pick = (tier: number, k: number) => draw(game, QUIZ.filter(q => q.tier === tier), k, used, rng);
       const e = pick(1, easy), xs = [...e.slice(0, 1), ...shuffle([...e.slice(1), ...pick(2, fam), ...pick(3, n - easy - fam)], rng)];
       return { ids: xs.map(x => key(x.id)), qs: xs.map(x => ({ game, points: 100, secs, tier: x.tier, text: x.q, show: x.show, fx: x.fx, ...letters(x.opts, rng) })) }; }
-    case 'says': { // classic and whole-family challenges take turns
-      const fam = Math.floor(n / 2), cl = n - fam, a = draw(game, CLASSIC, cl, used, rng), b = draw('perform', PERFORM, fam, used, rng), trick = cl > 1 ? 1 + Math.floor(rng() * (cl - 1)) : -1, qs: Planned[] = [];
-      for (let i = 0; i < n; i++) { const j = i >> 1; qs.push(i % 2 ? { game, points: 100, secs: Math.min(60, secs * 2), text: b[j]!.text, note: b[j]!.seated, valid: true, family: true } : { game, points: 100, secs, text: a[j]!.text, note: a[j]!.seated, valid: j !== trick && (j === 0 || rng() > .25), family: false }); }
+    case 'says': { // classic and whole-family challenges take turns; a duel has only classic ones
+      const fam = s.duel ? 0 : Math.floor(n / 2), cl = n - fam, a = draw(game, CLASSIC, cl, used, rng), b = draw('perform', PERFORM, fam, used, rng), trick = cl > 1 ? 1 + Math.floor(rng() * (cl - 1)) : -1, qs: Planned[] = [];
+      for (let i = 0; i < n; i++) { const j = s.duel ? i : i >> 1; qs.push(!s.duel && i % 2 ? { game, points: 100, secs: Math.min(60, secs * 2), text: b[j]!.text, note: b[j]!.seated, valid: true, family: true } : { game, points: 100, secs, text: a[j]!.text, note: a[j]!.seated, valid: j !== trick && (j === 0 || rng() > .25), family: false }); }
       return { ids: [...a.map(x => key(x.id)), ...b.map(x => `perform_${x.id}`)], qs }; }
     case 'china': { const xs = pickFacts(n, used, rng); return { ids: xs.map(x => key(x.id)), qs: xs.map(x => ({ game, points: 100, secs, text: x.q, emoji: x.emoji, answer: x.a, fact: x.id })) }; }
     case 'hunt': { const xs = draw(game, HUNT, n, used, rng); return { ids: xs.map(x => key(x.id)), qs: xs.map(x => ({ game, points: 100, secs, text: x.text, note: x.tip })) }; }
@@ -263,5 +275,5 @@ export const glow = (score: number, g: Game, units: Units) => { const n = g.orde
 
 export function checkSettings(s: Settings): Settings {
   const cl = (v: number, a: number, b: number) => Math.min(b, Math.max(a, Math.round(v) || a)), order = [...new Set(s.order)].filter(g => g in DEFAULTS.n);
-  return { ...s, order: shown(order), n: Object.fromEntries(Object.entries(s.n).map(([k, v]) => [k, cl(v, 1, 20)])) as Settings['n'], t: Object.fromEntries(Object.entries(s.t).map(([k, v]) => [k, cl(v, 10, 120)])) as Settings['t'] };
+  return { ...s, creative: s.creative && !s.duel, order: shown(order, s.duel), n: Object.fromEntries(Object.entries(s.n).map(([k, v]) => [k, cl(v, 1, 20)])) as Settings['n'], t: Object.fromEntries(Object.entries(s.t).map(([k, v]) => [k, cl(v, 10, 120)])) as Settings['t'] };
 }
